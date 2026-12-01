@@ -3,109 +3,118 @@
 Interactive Sentiment Predictor
 ================================
 
-This script allows you to test the trained model on custom text.
+Classify custom text with the models written by ``scripts/run_analysis.py``.
+
+    python scripts/predict.py          # interactive prompt
+    python scripts/predict.py --demo   # run the built-in sample sentences
 """
 
-import sys
 import os
+import pickle
+import sys
+from pathlib import Path
+
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-import pickle
-from pathlib import Path
 from src.preprocessing import clean_text
-from src.feature_engineering import create_tfidf_features
-import pandas as pd
 
-def load_model_and_vectorizer():
-    """Load the trained model and vectorizer."""
-    model_path = Path('../results/models/logistic_regression_model.pkl')
-    
-    if not model_path.exists():
-        print("❌ Model not found! Please run 'python run_analysis.py' first.")
+# Resolve from this file, not the working directory, so the script works from
+# the repo root (as the docs show) as well as from scripts/.
+MODELS_DIR = Path(__file__).resolve().parent.parent / 'results' / 'models'
+
+SAMPLE_TEXTS = [
+    "I love this amazing day! Everything is perfect!",
+    "I'm so sad and depressed. Nothing is going right.",
+    "This is the worst thing ever. I hate it!",
+    "Wow! I can't believe this happened!",
+    "I'm worried about the exam tomorrow.",
+    "Just another boring day at work.",
+    "You are the best! I appreciate you so much!",
+]
+
+
+def load_model_and_vectorizer(models_dir=MODELS_DIR):
+    """Load the trained model and TF-IDF vectorizer, or exit with a hint."""
+    models_dir = Path(models_dir)
+    model_path = models_dir / 'logistic_regression_model.pkl'
+    vectorizer_path = models_dir / 'tfidf_vectorizer.pkl'
+
+    missing = [p for p in (model_path, vectorizer_path) if not p.exists()]
+    if missing:
+        names = ", ".join(p.name for p in missing)
+        print(f"❌ Missing {names}! Please run 'python scripts/run_analysis.py' first.")
         sys.exit(1)
-    
+
     with open(model_path, 'rb') as f:
         model = pickle.load(f)
-    
+    with open(vectorizer_path, 'rb') as f:
+        vectorizer = pickle.load(f)
+
     print("✅ Model loaded successfully!")
-    return model
+    return model, vectorizer
 
-def predict_sentiment(text, model, vectorizer=None):
-    """Predict sentiment for a given text."""
-    # Clean the text
+
+def predict_sentiment(text, model, vectorizer):
+    """Return ``(emotion, confidence)`` for ``text``."""
     cleaned = clean_text(text)
-    
-    # If we don't have a vectorizer, we need to create features
-    # For now, we'll use a simple approach
-    # In production, you'd save and load the vectorizer
-    
-    print(f"\n📝 Original text: {text}")
-    print(f"🧹 Cleaned text: {cleaned}")
-    
-    # Note: This is a simplified version
-    # In a real scenario, you'd need to save and load the TF-IDF vectorizer
-    print("\n⚠️  Note: Full prediction requires the TF-IDF vectorizer.")
-    print("   Run the complete analysis to see predictions.")
-    
-    return cleaned
+    features = vectorizer.transform([cleaned])
+    emotion = model.predict(features)[0]
+    confidence = float(model.predict_proba(features)[0].max())
+    return str(emotion), confidence
 
-def interactive_mode():
+
+def interactive_mode(model, vectorizer, input_fn=None):
     """Run interactive prediction mode."""
-    print("\n" + "="*70)
+    input_fn = input_fn or input
+    print("\n" + "=" * 70)
     print("  🤖 Interactive Sentiment Predictor")
-    print("="*70)
+    print("=" * 70)
     print("\nEnter text to analyze (or 'quit' to exit)")
-    print("-"*70)
-    
-    model = load_model_and_vectorizer()
-    
+    print("-" * 70)
+
     while True:
-        print("\n📝 Enter text: ", end='')
-        text = input().strip()
-        
+        try:
+            text = input_fn("\n📝 Enter text: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            # Ctrl-D / Ctrl-C end the session cleanly instead of printing a traceback.
+            print("\n👋 Goodbye!")
+            break
+
         if text.lower() in ['quit', 'exit', 'q']:
             print("\n👋 Goodbye!")
             break
-        
+
         if not text:
             print("⚠️  Please enter some text!")
             continue
-        
-        cleaned = predict_sentiment(text, model)
 
-def demo_predictions():
-    """Show demo predictions on sample texts."""
-    print("\n" + "="*70)
+        emotion, confidence = predict_sentiment(text, model, vectorizer)
+        print(f"   Emotion:    {emotion.upper()} ({confidence:.1%})")
+
+
+def demo_predictions(model, vectorizer):
+    """Show predictions for the sample sentences."""
+    print("\n" + "=" * 70)
     print("  🎯 Demo Predictions")
-    print("="*70)
-    
-    sample_texts = [
-        "I love this amazing day! Everything is perfect!",
-        "I'm so sad and depressed. Nothing is going right.",
-        "This is the worst thing ever. I hate it!",
-        "Wow! I can't believe this happened!",
-        "I'm worried about the exam tomorrow.",
-        "Just another boring day at work.",
-        "You are the best! I appreciate you so much!"
-    ]
-    
+    print("=" * 70)
     print("\n📊 Analyzing sample texts...\n")
-    
-    for i, text in enumerate(sample_texts, 1):
-        print(f"\n{i}. Original: {text}")
-        cleaned = clean_text(text)
-        print(f"   Cleaned:  {cleaned}")
-        print(f"   Expected: [Run full analysis to see prediction]")
+
+    for i, text in enumerate(SAMPLE_TEXTS, 1):
+        emotion, confidence = predict_sentiment(text, model, vectorizer)
+        print(f"{i}. {text}")
+        print(f"   Emotion:  {emotion.upper()} ({confidence:.1%})")
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    print("\n🚀 DSCI-521 Sentiment Analysis - Interactive Demo")
+
+    model, vectorizer = load_model_and_vectorizer()
+    if '--demo' in argv:
+        demo_predictions(model, vectorizer)
+    else:
+        interactive_mode(model, vectorizer)
+
 
 if __name__ == "__main__":
-    print("\n🚀 DSCI-521 Sentiment Analysis - Interactive Demo")
-    
-    if len(sys.argv) > 1 and sys.argv[1] == '--demo':
-        demo_predictions()
-    else:
-        print("\nOptions:")
-        print("  python predict.py          - Interactive mode")
-        print("  python predict.py --demo   - Demo predictions")
-        print("\nℹ️  Note: Run 'python run_analysis.py' first to train the model!")
-        print("\nStarting demo mode...\n")
-        demo_predictions()
+    main()
