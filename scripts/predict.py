@@ -75,7 +75,9 @@ def interactive_mode(model, vectorizer, input_fn=None):
     while True:
         try:
             text = input_fn("\n📝 Enter text: ").strip()
-        except EOFError:
+        except (EOFError, KeyboardInterrupt):
+            # Ctrl-D / Ctrl-C end the session cleanly instead of printing a traceback.
+            print("\n👋 Goodbye!")
             break
 
         if text.lower() in ['quit', 'exit', 'q']:

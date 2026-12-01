@@ -92,3 +92,14 @@ def _load(predict, models_dir):
     with open(models_dir / "tfidf_vectorizer.pkl", "rb") as f:
         vectorizer = pickle.load(f)
     return model, vectorizer
+
+
+def test_ctrl_c_ends_interactive_mode_without_a_traceback(predict, models_dir, capsys):
+    model, vectorizer = predict.load_model_and_vectorizer(models_dir)
+
+    def interrupted(prompt=""):
+        raise KeyboardInterrupt
+
+    predict.interactive_mode(model, vectorizer, input_fn=interrupted)
+
+    assert "Goodbye" in capsys.readouterr().out
