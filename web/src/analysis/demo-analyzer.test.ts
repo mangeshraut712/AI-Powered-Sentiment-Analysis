@@ -15,3 +15,9 @@ test("whole words and multi-word terms still match", () => {
   assert.equal(analyzeWithLexicon("I am so mad!").emotion, "Anger");
   assert.equal(analyzeWithLexicon("this is bad, really bad").sentiment, "Negative");
 });
+
+test("terms next to newlines, tabs and repeated spaces still match", () => {
+  assert.equal(analyzeWithLexicon("I\nlove\nthis").emotion, "Love");
+  assert.equal(analyzeWithLexicon("so\tmad").emotion, "Anger");
+  assert.equal(analyzeWithLexicon("really   bad\r\nday").sentiment, "Negative");
+});
