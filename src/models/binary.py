@@ -248,9 +248,13 @@ class SentimentClassifier:
         log_likelihood_pos = log_prior_pos
         log_likelihood_neg = log_prior_neg
         
-        vocab_size = len(set(self.positive_words.keys()) | set(self.negative_words.keys()))
+        vocabulary = self.positive_words.keys() | self.negative_words.keys()
+        vocab_size = len(vocabulary)
         
         for token in tokens:
+            # Laplace smoothing applies only to features in the fitted vocabulary.
+            if token not in vocabulary:
+                continue
             # Positive probability
             count_pos = self.positive_words.get(token, 0)
             prob_pos = (count_pos + 1) / (self.total_positive_words + vocab_size)
