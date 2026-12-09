@@ -105,6 +105,10 @@ def classify_text(args):
         logger.error("No text provided")
         return
     
+    if classifier.total_words == 0:
+        logger.error("No trained binary model. Run 'python cli.py train --train-dir ./train' first.")
+        return 1
+
     sentiment, confidence = classifier.classify(text)
     
     print("\n" + "="*50)
@@ -260,7 +264,7 @@ Examples:
     elif args.command == 'evaluate':
         evaluate_model(args)
     elif args.command == 'classify':
-        classify_text(args)
+        return classify_text(args)
     elif args.command == 'stats':
         show_stats(args)
     elif args.command == 'emotion':
@@ -269,4 +273,4 @@ Examples:
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
