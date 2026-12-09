@@ -40,7 +40,9 @@ class SentimentClassifier:
         use_bigrams: bool = True,
         remove_stop_words: bool = True,
         min_word_length: int = 2,
-        model_name: str = "enhanced"
+        model_name: str = "enhanced",
+        *,
+        load_existing: bool = True,
     ):
         """
         Initialize the classifier
@@ -50,6 +52,7 @@ class SentimentClassifier:
             remove_stop_words: Whether to remove stop words
             min_word_length: Minimum word length to consider
             model_name: Name for saving/loading models
+            load_existing: Whether to load saved counts before use
         """
         self.use_bigrams = use_bigrams
         self.remove_stop_words = remove_stop_words
@@ -68,7 +71,8 @@ class SentimentClassifier:
         self.num_negative_docs = 0
         
         # Try to load existing model
-        self._load_model()
+        if load_existing:
+            self._load_model()
     
     def _get_model_path(self, sentiment: str) -> str:
         """Get the path for model pickle file"""
@@ -209,6 +213,9 @@ class SentimentClassifier:
                 logger.warning(f"Error processing {filename}: {e}")
                 continue
         
+        if not self.num_positive_docs or not self.num_negative_docs:
+            raise ValueError("Training requires both positive and negative reviews.")
+
         # Calculate totals
         self.total_positive_words = sum(self.positive_words.values())
         self.total_negative_words = sum(self.negative_words.values())
