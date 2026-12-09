@@ -32,7 +32,8 @@ def train_model(args):
         use_bigrams=args.bigrams,
         remove_stop_words=args.remove_stopwords,
         min_word_length=args.min_length,
-        model_name=args.model_name
+        model_name=args.model_name,
+        load_existing=False,
     )
     
     train_dir = args.train_dir or "./train"
@@ -41,7 +42,11 @@ def train_model(args):
         logger.error(f"Training directory not found: {train_dir}")
         return
     
-    classifier.train(train_dir)
+    try:
+        classifier.train(train_dir)
+    except ValueError as exc:
+        logger.error("%s", exc)
+        raise SystemExit(1) from None
     logger.info("Training complete!")
 
 
