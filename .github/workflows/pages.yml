@@ -35,6 +35,9 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Test demo analyzer
+        run: npm test
+
       - name: Static export
         run: npm run build
         env:

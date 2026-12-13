@@ -15,3 +15,9 @@ test('demo lexicon still scores words and phrases across whitespace', () => {
   assert.equal(analyzeWithLexicon('Bad.').sentiment, 'Negative');
   assert.equal(analyzeWithLexicon("I can't\t believe the output.").emotion, 'Surprise');
 });
+
+test('straight quotes delimit terms without splitting contractions', () => {
+  assert.equal(analyzeWithLexicon("'good'").sentiment, 'Positive');
+  assert.equal(analyzeWithLexicon("'bad'").sentiment, 'Negative');
+  assert.equal(analyzeWithLexicon("I can't believe this").emotion, 'Surprise');
+});

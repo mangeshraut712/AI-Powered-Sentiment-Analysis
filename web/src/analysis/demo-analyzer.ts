@@ -138,7 +138,7 @@ const NEGATIVE_WORDS = [
 ];
 
 function tokenize(text: string): string {
-  return ` ${text.toLowerCase().replace(/[^a-z0-9'\s]/g, " ").replace(/\s+/g, " ")} `;
+  return ` ${text.toLowerCase().replace(/(?<![a-z0-9])'|'(?![a-z0-9])|[^a-z0-9']/g, " ").replace(/\s+/g, " ")} `;
 }
 
 function countHits(haystack: string, terms: string[]): number {
