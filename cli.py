@@ -39,7 +39,7 @@ def train_model(args):
     
     if not os.path.exists(train_dir):
         logger.error(f"Training directory not found: {train_dir}")
-        return
+        return 1
     
     classifier.train(train_dir)
     logger.info("Training complete!")
@@ -60,7 +60,7 @@ def evaluate_model(args):
     
     if not os.path.exists(test_dir):
         logger.error(f"Test directory not found: {test_dir}")
-        return
+        return 1
     
     metrics = classifier.evaluate(test_dir)
     
@@ -96,14 +96,14 @@ def classify_text(args):
                 text = f.read()
         except Exception as e:
             logger.error(f"Error reading file: {e}")
-            return
+            return 1
     else:
         # Use provided text
         text = args.text
     
     if not text:
         logger.error("No text provided")
-        return
+        return 1
     
     if classifier.total_words == 0:
         logger.error("No trained binary model. Run 'python cli.py train --train-dir ./train' first.")
@@ -157,7 +157,7 @@ def predict_emotion(args):
     text = args.text
     if not text:
         logger.error("No text provided")
-        return
+        return 1
 
     try:
         # Paths
@@ -167,7 +167,7 @@ def predict_emotion(args):
         
         if not vec_path.exists() or not model_path.exists():
             logger.error("Models not found. Please run 'python scripts/run_analysis.py' first.")
-            return
+            return 1
 
         # Load artifacts
         with open(vec_path, 'rb') as f:
@@ -196,6 +196,7 @@ def predict_emotion(args):
         
     except Exception as e:
         logger.error(f"Error in emotion prediction: {e}")
+        return 1
 
 
 def main():
@@ -260,15 +261,15 @@ Examples:
     
     # Execute command
     if args.command == 'train':
-        train_model(args)
+        return train_model(args)
     elif args.command == 'evaluate':
-        evaluate_model(args)
+        return evaluate_model(args)
     elif args.command == 'classify':
         return classify_text(args)
     elif args.command == 'stats':
-        show_stats(args)
+        return show_stats(args)
     elif args.command == 'emotion':
-        predict_emotion(args)
+        return predict_emotion(args)
 
 
 

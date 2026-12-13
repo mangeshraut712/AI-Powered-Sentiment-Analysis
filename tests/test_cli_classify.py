@@ -36,3 +36,14 @@ def test_classify_loads_model_trained_by_cli(tmp_path):
     classified = run_cli(tmp_path, "classify", "--text", "excellent")
     assert classified.returncode == 0, classified.stderr
     assert "Sentiment:  POSITIVE" in classified.stdout
+
+
+def test_missing_inputs_fail_instead_of_reporting_success(tmp_path):
+    for args in (
+        ("classify",), ("classify", "--file", "missing.txt"),
+        ("train", "--train-dir", "missing"), ("evaluate", "--test-dir", "missing"),
+        ("emotion", "--text", "hello"),
+    ):
+        result = run_cli(tmp_path, *args)
+        assert result.returncode == 1, args
+        assert "Traceback" not in result.stderr
