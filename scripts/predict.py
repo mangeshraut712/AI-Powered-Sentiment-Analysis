@@ -42,7 +42,7 @@ def load_model_and_vectorizer(models_dir=MODELS_DIR):
     missing = [p for p in (model_path, vectorizer_path) if not p.exists()]
     if missing:
         names = ", ".join(p.name for p in missing)
-        print(f"❌ Missing {names}! Please run 'python scripts/run_analysis.py' first.")
+        print(f"❌ Missing {names}! From the repository root, run 'python scripts/run_analysis.py' first.")
         sys.exit(1)
 
     with open(model_path, 'rb') as f:
@@ -89,7 +89,7 @@ def interactive_mode(model, vectorizer, input_fn=None):
             continue
 
         emotion, confidence = predict_sentiment(text, model, vectorizer)
-        print(f"   Emotion:    {emotion.upper()} ({confidence:.1%})")
+        print(f"   Emotion:  {emotion.upper()} ({confidence:.1%})")
 
 
 def demo_predictions(model, vectorizer):

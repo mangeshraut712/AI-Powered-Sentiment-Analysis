@@ -60,7 +60,9 @@ def test_missing_models_exit_with_a_hint(predict, tmp_path, capsys):
         predict.load_model_and_vectorizer(tmp_path)
 
     assert exc.value.code == 1
-    assert "scripts/run_analysis.py" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "From the repository root" in output
+    assert "scripts/run_analysis.py" in output
 
 
 def test_default_run_is_interactive_not_the_demo(predict, models_dir, monkeypatch, capsys):
