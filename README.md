@@ -64,7 +64,14 @@ NEXT_PUBLIC_API_URL=https://your-api.example.com npm run dev
 
 ### CLI
 
+A fresh checkout has no trained binary model. Put plain-text reviews in
+`./train`, including both ratings above 3 (positive) and ratings 3 or below
+(negative). The rating is the second dash-separated field in the filename,
+for example `review-5-good.txt` or `review-1-bad.txt`. Install the Python
+dependencies above, then train and classify from the repository root:
+
 ```bash
+python cli.py train --train-dir ./train
 python cli.py classify --text "This product is a complete failure."
 python cli.py emotion --text "I am feeling wonderful today!"
 python cli.py stats --top-n 15
