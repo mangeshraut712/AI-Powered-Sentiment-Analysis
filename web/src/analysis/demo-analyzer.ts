@@ -138,13 +138,13 @@ const NEGATIVE_WORDS = [
 ];
 
 function tokenize(text: string): string {
-  return ` ${text.toLowerCase().replace(/[^a-z0-9'\s]/g, " ")} `;
+  return ` ${text.toLowerCase().replace(/[^a-z0-9']+/g, " ").trim()} `;
 }
 
 function countHits(haystack: string, terms: string[]): number {
   return terms.reduce((score, term) => {
     const needle = ` ${term} `;
-    if (haystack.includes(needle) || haystack.includes(term)) {
+    if (haystack.includes(needle)) {
       return score + (term.includes(" ") ? 2 : 1);
     }
     return score;
