@@ -340,16 +340,16 @@ print(df.head())
 ### 4. Make Predictions
 ```bash
 # Run interactive predictor
-python predict.py
+python scripts/predict.py
 
 # Or run demo
-python predict.py --demo
+python scripts/predict.py --demo
 ```
 
 ### 5. Re-run Analysis
 ```bash
 # Run complete pipeline again
-python run_analysis.py
+python scripts/run_analysis.py
 ```
 
 ---

@@ -63,19 +63,19 @@ Outputs:
 pip install -r requirements.txt
 
 # 2. Verify setup
-python verify_setup.py
+python scripts/verify_setup.py
 
 # 3. Run analysis
-python run_analysis.py
+python scripts/run_analysis.py
 ```
 
 ### Try Predictions
 ```bash
 # Interactive mode
-python predict.py
+python scripts/predict.py
 
 # Demo mode
-python predict.py --demo
+python scripts/predict.py --demo
 ```
 
 ### Explore Results
@@ -193,7 +193,7 @@ cat results/metrics/model_comparison.csv
 ### 2. Make Predictions
 ```bash
 # Try the predictor
-python predict.py --demo
+python scripts/predict.py --demo
 ```
 
 ### 3. Explore Notebooks
@@ -236,17 +236,17 @@ jupyter notebook
 
 ### Run Analysis
 ```bash
-python run_analysis.py
+python scripts/run_analysis.py
 ```
 
 ### Make Predictions
 ```bash
-python predict.py --demo
+python scripts/predict.py --demo
 ```
 
 ### Verify Setup
 ```bash
-python verify_setup.py
+python scripts/verify_setup.py
 ```
 
 ### Check Results
