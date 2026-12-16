@@ -1,184 +1,34 @@
-# Web Interface
+# Sentiment analyzer
 
-Modern web interface for the DSCI-521 Sentiment Analysis project.
+[Open the GitHub Pages demo](https://mangeshraut712.github.io/AI-Powered-Sentiment-Analysis/)
 
-## 🎨 Design Philosophy
+The Next.js interface opens with a sample review and an on-device result. Edit the English text and choose **Analyze text**, or press **Ctrl+Enter** or **⌘+Enter**. The sample is never sent to an API automatically.
 
-This interface follows:
+- **Single text** shows the primary emotion, sentiment and source. **Copy** writes the message and summary to the clipboard.
+- **Compare lines** analyzes each nonempty line on the device. Select a line to see its full text and matches. **Save JSON** downloads all messages, line numbers, scores and matches. The input limit is 10,000 characters across all lines.
+- **Dataset** compares emotion counts and percentages for seven labels and shows the most frequent words in positive and negative reviews. These counts are independent of user input.
 
-- **Minimalism** - Simplicity and elimination of clutter
-- **Balance** - Harmony in layout and spacing
-- **Apple Design** - Clean, minimal, premium feel
-- **shadcn/ui** - Modern component patterns
+## Analysis sources
 
-## 🎯 Features
+The [demo analyzer](src/analysis/demo-analyzer.ts) matches distinct words and phrases. Its score is a heuristic based on the strongest emotion, message length and polarity counts. It can miss context, negation and sarcasm. The score is not a probability.
 
-### Visual Design
-- Pure black and white color scheme
-- Smooth motion animations (Framer Motion)
-- Minimalist typography
-- Glass morphism effects
-- Modern minimalist aesthetics
+GitHub Pages uses this dictionary. On localhost, single-message analysis tries the Flask API at `http://localhost:5001` when you submit text. Set `NEXT_PUBLIC_API_URL` at build time to override the endpoint. If either model is unavailable, the interface labels the fallback as an on-device demo. See the [project setup guide](../README.md#how-to-run) for model prerequisites.
 
-### Data Visualizations
-- Emotion Distribution Bar Chart
-- Proportion Pie Chart
-- Emotion Radar Chart
-- Model Performance Comparison
+## Development
 
-### Interactive Demo
-- Real-time text analysis
-- Animated results display
-- Sample text suggestions
-- Confidence scores
+Use Node 22.13+ or Node 24. Run these commands in `web/`.
 
-### Technical Features
-- Next.js 16 with App Router
-- TypeScript for type safety
-- Tailwind CSS for styling
-- Recharts for data visualization
-- Framer Motion for animations
-
-## 🚀 Getting Started
-
-**Live demo:** [https://mangeshraut712.github.io/AI-Powered-Sentiment-Analysis/](https://mangeshraut712.github.io/AI-Powered-Sentiment-Analysis/)
-
-GitHub Pages serves a static export. Analysis on that URL uses an on-device lexicon. For trained models, run Flask locally (`python src/app.py`) and `npm run dev`.
-
-
-### Install Dependencies
-```bash
-cd web
-npm install
-```
-
-### Run Development Server
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-### Open in Browser
-Navigate to [http://localhost:3000](http://localhost:3000)
+Open [localhost:3000](http://localhost:3000). To check the static export for GitHub Pages, run the following commands.
 
-## 📁 Project Structure
-
-```
-web/
-├── src/
-│   └── app/
-│       ├── globals.css    # Global styles & design tokens
-│       ├── layout.tsx     # Root layout
-│       └── page.tsx       # Main page component
-├── package.json
-├── postcss.config.mjs
-└── tsconfig.json
-```
-
-## 🎨 Color System
-
-### Light Mode
-- Background: Pure White (#FFFFFF)
-- Foreground: Pure Black (#000000)
-
-### Dark Mode (Default)
-- Background: Pure Black (#000000)
-- Foreground: Pure White (#FFFFFF)
-
-### Emotion Colors
-| Emotion | Color |
-|---------|-------|
-| Happiness | `#22c55e` (Green) |
-| Sadness | `#3b82f6` (Blue) |
-| Anger | `#ef4444` (Red) |
-| Love | `#ec4899` (Pink) |
-| Surprise | `#eab308` (Yellow) |
-| Worry | `#8b5cf6` (Purple) |
-| Neutral | `#71717a` (Gray) |
-
-## 🔧 Development
-
-### Build for Production
-```bash
-npm run build
-```
-
-### Start Production Server
-```bash
-npm start
-```
-
-### Lint Code
-```bash
+```sh
+npm test
 npm run lint
+GITHUB_PAGES=true npm run build
 ```
 
-## 🌐 Pages & Sections
-
-### Hero Section
-- Animated emotion cycling
-- Animated title and description
-- Clickable emotion icons
-- Smooth entrance animations
-
-### Stats Section
-- Key project metrics
-- Animated counters
-- Clean iconography
-
-### Visualizations Section
-- 4 interactive charts
-- Responsive layouts
-- Tooltip information
-
-### Demo Section
-- Text input area
-- Sample text buttons
-- Analyze button with loading state
-- Animated results
-
-### Features Section
-- 6 feature cards
-- Hover animations
-- Icon highlights
-
-### Footer
-- Project credits
-- Social links
-- Copyright
-
-## 📱 Responsive Design
-
-- Mobile-first approach
-- Breakpoints: sm, md, lg, xl
-- Touch-friendly interactions
-- Collapsible elements
-
-## ⚡ Performance
-
-- Next.js Turbopack
-- Optimized images
-- Code splitting
-- Lazy loading
-
-## 🎬 Animations
-
-All animations use Framer Motion:
-
-- `fadeUp` - Elements fade in while moving up
-- `scaleIn` - Elements scale in with opacity
-- `stagger` - Children animate sequentially
-- Spring physics for natural motion
-
-## 🔌 Future Improvements
-
-- [x] Connect to Python backend API (`NEXT_PUBLIC_API_URL` / local Flask)
-- [x] Real-time model predictions (API + on-device demo fallback)
-- [ ] Upload CSV for batch analysis
-- [ ] Export results functionality
-- [ ] User authentication
-- [ ] History of analyses
-- [ ] Compare multiple texts
-
-## 📝 License
-
-MIT License - Part of DSCI-521 Project
+Serve `out/` at `/AI-Powered-Sentiment-Analysis/` to test the exported site with its production asset paths.
