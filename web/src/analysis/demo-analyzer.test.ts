@@ -21,3 +21,17 @@ test("terms next to newlines, tabs and repeated spaces still match", () => {
   assert.equal(analyzeWithLexicon("so\tmad").emotion, "Anger");
   assert.equal(analyzeWithLexicon("really   bad\r\nday").sentiment, "Negative");
 });
+
+test("recognizes typographic contractions and avoids splitting Unicode words", () => {
+  assert.equal(analyzeWithLexicon("I can’t believe this").emotion, "Surprise");
+  assert.equal(analyzeWithLexicon("‘good’").sentiment, "Positive");
+  for (const word of ["madère", "élove", "badé", "made\u0301"]) {
+    const result = analyzeWithLexicon(word);
+    assert.equal(result.emotion, "Neutral", word);
+    assert.equal(result.sentiment, "Neutral", word);
+  }
+});
+
+test("furious has the same weight as another single anger cue", () => {
+  assert.equal(analyzeWithLexicon("I feel furious").confidence, analyzeWithLexicon("I feel annoyed").confidence);
+});

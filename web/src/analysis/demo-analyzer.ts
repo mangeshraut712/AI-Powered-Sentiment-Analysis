@@ -76,7 +76,6 @@ const EMOTION_LEXICON: Record<Exclude<EmotionName, "Neutral">, string[]> = {
     "awful",
     "disgusting",
     "mad",
-    "furious",
   ],
   Surprise: [
     "wow",
@@ -138,7 +137,12 @@ const NEGATIVE_WORDS = [
 ];
 
 function tokenize(text: string): string {
-  return ` ${text.toLowerCase().replace(/(?<![a-z0-9])'|'(?![a-z0-9])|[^a-z0-9']/g, " ").replace(/\s+/g, " ")} `;
+  const words = text
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .match(/[\p{L}\p{M}\p{N}]+(?:'[\p{L}\p{M}\p{N}]+)*/gu);
+  return ` ${words?.join(" ") ?? ""} `;
 }
 
 function countHits(haystack: string, terms: string[]): number {
