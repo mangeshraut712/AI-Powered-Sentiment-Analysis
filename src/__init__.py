@@ -15,11 +15,15 @@ Modules:
 __version__ = "1.0.0"
 __author__ = "DSCI-521 Group (Mangesh Raut, Josh Clark, Will Wu, Mobin Rahimi)"
 
-from . import data_loader
-from . import preprocessing
-from . import feature_engineering
-from . import models
-from . import visualization
+from importlib import import_module
+
+
+def __getattr__(name):
+    """Keep the binary CLI independent of the plotting and training stack."""
+    if name in __all__:
+        return import_module(f".{name}", __name__)
+    raise AttributeError(name)
+
 
 __all__ = [
     'data_loader',

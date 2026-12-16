@@ -62,7 +62,7 @@ load_models()
 
 @app.route('/health', methods=['GET'])
 def health():
-    return jsonify({"status": "healthy", "binary_loaded": binary_clf is not None, "emotion_loaded": emotion_model is not None})
+    return jsonify({"status": "healthy", "binary_loaded": binary_clf is not None and binary_clf.total_words > 0, "emotion_loaded": emotion_model is not None})
 
 @app.route('/api/stats', methods=['GET'])
 def stats():

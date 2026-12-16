@@ -123,3 +123,7 @@ MIT — see [LICENSE](LICENSE).
 ## Temporary page counts
 
 From 6 December 2026 at 16:30 UTC until 5 January 2027 at 16:30 UTC, the GitHub Pages site counts visible page loads. It sends only a fixed site code to Supabase, without cookies, referrer, page URL or app content. The database keeps daily totals. Hosting providers may process standard network metadata. Do Not Track and Global Privacy Control opt out.
+
+## Official end-to-end regression
+
+See [Tester Army flow inventory](docs/TESTER_ARMY.md) for six real browser/API/CLI/ML journeys, isolated setup and concrete limits. Run `npm --prefix web run test:tester-army`. Tests use temporary synthetic emotion models and preserve existing data. The original emotion vectorizer is currently absent; successful synthetic tests do not restore the original model.

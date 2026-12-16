@@ -44,8 +44,7 @@ class SentimentClassifier:
             default_params = {
                 'max_iter': 1000,
                 'random_state': 42,
-                'solver': 'lbfgs',
-                'multi_class': 'multinomial'
+                'solver': 'lbfgs'
             }
             default_params.update(params)
             return LogisticRegression(**default_params)

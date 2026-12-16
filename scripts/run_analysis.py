@@ -8,6 +8,7 @@ features of the DSCI-521 project.
 """
 
 import sys
+import argparse
 import warnings
 warnings.filterwarnings('ignore')
 
@@ -66,7 +67,13 @@ def main():
     # ========================================================================
     print_section("STEP 1: Loading Dataset")
     
-    df = load_dataset(verbose=False)
+    parser = argparse.ArgumentParser(description='Train and evaluate emotion models')
+    parser.add_argument('--data-path', type=Path)
+    parser.add_argument('--output-dir', type=Path, default=Path.cwd())
+    args = parser.parse_args()
+    data_path = args.data_path.resolve() if args.data_path else None
+    output_dir = args.output_dir.resolve()
+    df = load_dataset(filepath=data_path, verbose=False)
     print(f"✅ Dataset loaded: {df.shape[0]} tweets, {df.shape[1]} columns")
     
     # Show basic info
@@ -245,24 +252,24 @@ def main():
     # STEP 9: Save Results
     # ========================================================================
     print_section("STEP 9: Saving Results")
-    ensure_output_dirs()
+    ensure_output_dirs(output_dir)
     
     # Save processed data
-    output_path = Path('data/processed/processed_tweets.csv')
+    output_path = output_dir / Path('data/processed/processed_tweets.csv')
     df_clean.to_csv(output_path, index=False)
     print(f"✅ Processed data saved to: {output_path}")
     
     # Save models
-    lr_model_path = Path('results/models/logistic_regression_model.pkl')
+    lr_model_path = output_dir / Path('results/models/logistic_regression_model.pkl')
     lr_classifier.save_model(lr_model_path)
     print(f"✅ Logistic Regression model saved to: {lr_model_path}")
     
-    nb_model_path = Path('results/models/naive_bayes_model.pkl')
+    nb_model_path = output_dir / Path('results/models/naive_bayes_model.pkl')
     nb_classifier.save_model(nb_model_path)
     print(f"✅ Naive Bayes model saved to: {nb_model_path}")
     
     # Save vectorizer
-    vectorizer_path = Path('results/models/tfidf_vectorizer.pkl')
+    vectorizer_path = output_dir / Path('results/models/tfidf_vectorizer.pkl')
     with open(vectorizer_path, 'wb') as f:
         pickle.dump(vectorizer, f)
     print(f"✅ TF-IDF Vectorizer saved to: {vectorizer_path}")
@@ -272,7 +279,7 @@ def main():
         'Logistic Regression': lr_metrics,
         'Naive Bayes': nb_metrics
     })
-    metrics_path = Path('results/metrics/model_comparison.csv')
+    metrics_path = output_dir / Path('results/metrics/model_comparison.csv')
     metrics_df.to_csv(metrics_path)
     print(f"✅ Metrics saved to: {metrics_path}")
     
@@ -281,7 +288,7 @@ def main():
         {'emotion': emotion, 'keywords': ', '.join(words)}
         for emotion, words in keywords.items()
     ])
-    keywords_path = Path('results/metrics/keywords_by_emotion.csv')
+    keywords_path = output_dir / Path('results/metrics/keywords_by_emotion.csv')
     keywords_df.to_csv(keywords_path, index=False)
     print(f"✅ Keywords saved to: {keywords_path}")
     

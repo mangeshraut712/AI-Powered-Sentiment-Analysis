@@ -81,3 +81,8 @@ data/sentiment/
 # Local agent tooling
 .agents/
 skills-lock.json
+
+
+# Local end-to-end outputs
+node_modules/
+web/.e2e/

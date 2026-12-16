@@ -12,9 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from src.models import BinaryClassifier as SentimentClassifier
-from src.preprocessing import clean_text
 import pickle
-import numpy as np
 import logging
 
 logging.basicConfig(
@@ -174,6 +172,8 @@ def predict_emotion(args):
             logger.error("Models not found. Please run 'python scripts/run_analysis.py' first.")
             return 1
 
+        from src.preprocessing import clean_text
+
         # Load artifacts
         with open(vec_path, 'rb') as f:
             vectorizer = pickle.load(f)
@@ -188,7 +188,7 @@ def predict_emotion(args):
         # Predict
         prediction = model.predict(features)[0]
         probs = model.predict_proba(features)[0]
-        confidence = np.max(probs)
+        confidence = max(probs)
         
         print("\n" + "="*50)
         print("EMOTION DETECTION (7-Class)")
@@ -262,7 +262,7 @@ Examples:
     
     if not args.command:
         parser.print_help()
-        return
+        return 1
     
     # Execute command
     if args.command == 'train':
