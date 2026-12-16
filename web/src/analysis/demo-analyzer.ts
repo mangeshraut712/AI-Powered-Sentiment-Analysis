@@ -1,3 +1,5 @@
+import type { DatasetStats, FeatureCount } from "./demo-stats";
+
 export const EMOTION_NAMES = [
   "Neutral",
   "Worry",
@@ -12,12 +14,20 @@ export type EmotionName = (typeof EMOTION_NAMES)[number];
 export type SentimentLabel = "Positive" | "Negative" | "Neutral";
 export type AnalysisSource = "api" | "demo";
 
+type Matches = {
+  emotions: Partial<Record<EmotionName, string[]>>;
+  positive: string[];
+  negative: string[];
+};
+
 export type AnalysisResult = {
   emotion: EmotionName;
   confidence: number;
   sentiment: SentimentLabel;
-  source: AnalysisSource;
-};
+} & (
+  | { source: "demo"; matches: Matches }
+  | { source: "api" }
+);
 
 const EMOTION_LEXICON: Record<Exclude<EmotionName, "Neutral">, string[]> = {
   Happiness: [
@@ -145,14 +155,12 @@ function tokenize(text: string): string {
   return ` ${words?.join(" ") ?? ""} `;
 }
 
-function countHits(haystack: string, terms: string[]): number {
-  return terms.reduce((score, term) => {
-    const needle = ` ${term} `;
-    if (haystack.includes(needle)) {
-      return score + (term.includes(" ") ? 2 : 1);
-    }
-    return score;
-  }, 0);
+function findMatches(haystack: string, terms: string[]): string[] {
+  return terms.filter((term) => haystack.includes(` ${term} `));
+}
+
+function weight(matches: string[]): number {
+  return matches.reduce((score, term) => score + (term.includes(" ") ? 2 : 1), 0);
 }
 
 function clampConfidence(raw: number): number {
@@ -206,33 +214,27 @@ export function normalizeSentiment(name: string): SentimentLabel {
 
 export function analyzeWithLexicon(text: string): AnalysisResult {
   const haystack = tokenize(text);
-  const scores: Record<EmotionName, number> = {
-    Neutral: 0.15,
-    Worry: 0,
-    Happiness: 0,
-    Sadness: 0,
-    Love: 0,
-    Surprise: 0,
-    Anger: 0,
+  const matches: Matches = {
+    emotions: {},
+    positive: findMatches(haystack, POSITIVE_WORDS),
+    negative: findMatches(haystack, NEGATIVE_WORDS),
   };
-
-  (Object.keys(EMOTION_LEXICON) as Array<Exclude<EmotionName, "Neutral">>).forEach(
-    (emotion) => {
-      scores[emotion] = countHits(haystack, EMOTION_LEXICON[emotion]);
-    }
-  );
-
   let emotion: EmotionName = "Neutral";
-  let best = scores.Neutral;
+  let best = 0.15;
   for (const name of EMOTION_NAMES) {
-    if (scores[name] > best) {
-      best = scores[name];
+    if (name === "Neutral") continue;
+    const words = findMatches(haystack, EMOTION_LEXICON[name]);
+    if (!words.length) continue;
+    matches.emotions[name] = words;
+    const score = weight(words);
+    if (score > best) {
+      best = score;
       emotion = name;
     }
   }
 
-  const pos = countHits(haystack, POSITIVE_WORDS);
-  const neg = countHits(haystack, NEGATIVE_WORDS);
+  const pos = weight(matches.positive);
+  const neg = weight(matches.negative);
   let sentiment: SentimentLabel;
   if (pos > neg) {
     sentiment = "Positive";
@@ -268,10 +270,18 @@ export function analyzeWithLexicon(text: string): AnalysisResult {
     confidence,
     sentiment,
     source: "demo",
+    matches,
   };
 }
 
-function getApiBase(): string | null {
+export function analyzeLines(text: string) {
+  return text.split(/\r\n?|\n/).flatMap((line, index) => {
+    const value = line.trim();
+    return value ? [{ line: index + 1, text: value, result: analyzeWithLexicon(value) }] : [];
+  });
+}
+
+export function getApiBase(): string | null {
   const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
   if (configured) {
     return configured.replace(/\/$/, "");
@@ -290,6 +300,7 @@ export async function analyzeTextWithFallback(text: string): Promise<AnalysisRes
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
+        signal: AbortSignal.timeout(8000),
       });
       if (response.ok) {
         const data = (await response.json()) as {
@@ -297,10 +308,20 @@ export async function analyzeTextWithFallback(text: string): Promise<AnalysisRes
           emotion_confidence?: number;
           sentiment?: string;
         };
+        // Flask may respond with HTTP 200 even when one model hasn't loaded.
+        if (
+          typeof data.emotion !== "string" ||
+          (normalizeEmotion(data.emotion) === "Neutral" && data.emotion.trim().toLowerCase() !== "neutral") ||
+          typeof data.sentiment !== "string" ||
+          !/^(positive|pos|negative|neg)$/i.test(data.sentiment.trim()) ||
+          typeof data.emotion_confidence !== "number" ||
+          !Number.isFinite(data.emotion_confidence) ||
+          data.emotion_confidence <= 0 || data.emotion_confidence > 1
+        ) return analyzeWithLexicon(text);
         return {
-          emotion: normalizeEmotion(data.emotion ?? "Neutral"),
-          confidence: Number(data.emotion_confidence ?? 0.5),
-          sentiment: normalizeSentiment(data.sentiment ?? "Neutral"),
+          emotion: normalizeEmotion(data.emotion),
+          confidence: data.emotion_confidence,
+          sentiment: normalizeSentiment(data.sentiment),
           source: "api",
         };
       }
@@ -311,7 +332,31 @@ export async function analyzeTextWithFallback(text: string): Promise<AnalysisRes
   return analyzeWithLexicon(text);
 }
 
-export async function fetchStatsWithFallback<T>(fallback: T): Promise<T> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isFeatureList(value: unknown): value is FeatureCount[] {
+  return Array.isArray(value) && value.every((entry) =>
+    Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string" && isCount(entry[1])
+  );
+}
+
+function isDatasetStats(value: unknown): value is DatasetStats {
+  if (!isRecord(value)) return false;
+  const { binary, emotions } = value;
+  if (!isRecord(binary) || !isRecord(emotions)) return false;
+  const features = binary.top_features;
+  return EMOTION_NAMES.every((name) => isCount(emotions[name])) &&
+    isCount(binary.positive_docs) && isCount(binary.negative_docs) && isCount(binary.total_words) &&
+    isRecord(features) && isFeatureList(features.positive) && isFeatureList(features.negative);
+}
+
+export async function fetchStatsWithFallback(fallback: DatasetStats): Promise<DatasetStats> {
   const api = getApiBase();
   if (!api) {
     return fallback;
@@ -321,7 +366,8 @@ export async function fetchStatsWithFallback<T>(fallback: T): Promise<T> {
     if (!response.ok) {
       return fallback;
     }
-    return (await response.json()) as T;
+    const data: unknown = await response.json();
+    return isDatasetStats(data) ? data : fallback;
   } catch {
     return fallback;
   }
