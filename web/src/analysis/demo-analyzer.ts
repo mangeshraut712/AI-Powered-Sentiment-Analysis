@@ -1,3 +1,5 @@
+import type { DatasetStats, FeatureCount } from "./demo-stats";
+
 export const EMOTION_NAMES = [
   "Neutral",
   "Worry",
@@ -330,7 +332,31 @@ export async function analyzeTextWithFallback(text: string): Promise<AnalysisRes
   return analyzeWithLexicon(text);
 }
 
-export async function fetchStatsWithFallback<T>(fallback: T): Promise<T> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isFeatureList(value: unknown): value is FeatureCount[] {
+  return Array.isArray(value) && value.every((entry) =>
+    Array.isArray(entry) && entry.length === 2 && typeof entry[0] === "string" && isCount(entry[1])
+  );
+}
+
+function isDatasetStats(value: unknown): value is DatasetStats {
+  if (!isRecord(value)) return false;
+  const { binary, emotions } = value;
+  if (!isRecord(binary) || !isRecord(emotions)) return false;
+  const features = binary.top_features;
+  return EMOTION_NAMES.every((name) => isCount(emotions[name])) &&
+    isCount(binary.positive_docs) && isCount(binary.negative_docs) && isCount(binary.total_words) &&
+    isRecord(features) && isFeatureList(features.positive) && isFeatureList(features.negative);
+}
+
+export async function fetchStatsWithFallback(fallback: DatasetStats): Promise<DatasetStats> {
   const api = getApiBase();
   if (!api) {
     return fallback;
@@ -340,7 +366,8 @@ export async function fetchStatsWithFallback<T>(fallback: T): Promise<T> {
     if (!response.ok) {
       return fallback;
     }
-    return (await response.json()) as T;
+    const data: unknown = await response.json();
+    return isDatasetStats(data) ? data : fallback;
   } catch {
     return fallback;
   }

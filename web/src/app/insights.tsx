@@ -28,9 +28,7 @@ export function Insights() {
   const [stats, setStats] = useState(DEMO_STATS);
   const [positive, setPositive] = useState(true);
   useEffect(() => {
-    void fetchStatsWithFallback(DEMO_STATS).then((data) => {
-      if (data?.binary?.top_features && data.emotions) setStats(data);
-    });
+    void fetchStatsWithFallback(DEMO_STATS).then(setStats);
   }, []);
   const { binary, emotions } = stats;
   const entries: FeatureCount[] = EMOTION_NAMES.map((name) => [name, emotions[name]]);

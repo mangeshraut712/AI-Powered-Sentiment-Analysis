@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 
-import { analyzeLines, analyzeTextWithFallback, analyzeWithLexicon } from "./demo-analyzer.ts";
+import { analyzeLines, analyzeTextWithFallback, analyzeWithLexicon, fetchStatsWithFallback } from "./demo-analyzer.ts";
+import { DEMO_STATS } from "./demo-stats.ts";
 
 test("lexicon terms match whole words, not fragments of longer words", () => {
   // "mad" is inside "made" and "love" is inside "glove": both used to trigger an emotion.
@@ -57,13 +58,17 @@ test("comparison preserves original line numbers and ignores empty lines", () =>
   assert.deepEqual(analyzeLines("  \n \t"), []);
 });
 
-test("unavailable or malformed model results fall back to word matches", async (t) => {
+function enableTestApi(t: TestContext) {
   const previous = process.env.NEXT_PUBLIC_API_URL;
   process.env.NEXT_PUBLIC_API_URL = "http://localhost:5001";
   t.after(() => {
     if (previous === undefined) delete process.env.NEXT_PUBLIC_API_URL;
     else process.env.NEXT_PUBLIC_API_URL = previous;
   });
+}
+
+test("invalid model fields fall back to word matches", async (t) => {
+  enableTestApi(t);
   const valid = { emotion: "happy", emotion_confidence: 0.62, sentiment: "Positive" };
   let response = valid;
   t.mock.method(globalThis, "fetch", async () => Response.json(response));
@@ -73,5 +78,39 @@ test("unavailable or malformed model results fall back to word matches", async (
   for (const invalid of [{ emotion: "System Not Ready" }, { sentiment: "Error" }, { sentiment: "Neutral" }, { emotion_confidence: 1.2 }]) {
     response = { ...valid, ...invalid };
     assert.deepEqual(await analyzeTextWithFallback("wow"), analyzeWithLexicon("wow"));
+  }
+});
+
+test("network errors and malformed JSON fall back to word matches", async (t) => {
+  enableTestApi(t);
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw new TypeError("Network unavailable");
+  });
+  const expected = analyzeWithLexicon("wow");
+  assert.deepEqual(await analyzeTextWithFallback("wow"), expected);
+  fetch.mock.mockImplementation(async () => new Response("not JSON"));
+  assert.deepEqual(await analyzeTextWithFallback("wow"), expected);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("only complete dataset statistics replace the snapshot", async (t) => {
+  enableTestApi(t);
+  const { binary, emotions } = DEMO_STATS;
+  const valid = { binary: { ...binary, positive_docs: 0 }, emotions };
+  let payload: unknown = valid;
+  t.mock.method(globalThis, "fetch", async () => Response.json(payload));
+  assert.deepEqual(await fetchStatsWithFallback(DEMO_STATS), valid);
+  for (const invalid of [
+    { emotions: {} },
+    { emotions: { ...emotions, Love: -1 } },
+    { emotions: { ...emotions, Neutral: "8638" } },
+    { binary: { ...binary, positive_docs: null } },
+    { binary: { ...binary, negative_docs: 2.5 } },
+    { binary: { ...binary, top_features: { positive: [] } } },
+    { binary: { ...binary, top_features: { positive: [null], negative: [] } } },
+    { binary: { ...binary, top_features: { positive: [], negative: [["bad", "3"]] } } },
+  ]) {
+    payload = { ...valid, ...invalid };
+    assert.equal(await fetchStatsWithFallback(DEMO_STATS), DEMO_STATS);
   }
 });

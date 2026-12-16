@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlignLeft, ArrowRight, ChartNoAxesColumn, Check, Columns2, Copy, Download, Github,
   Info, LockKeyhole, MessageSquareText, Moon, Server, Sun, Trash2, WandSparkles,
@@ -45,19 +45,28 @@ function Reading({ row }: { row: Row }) {
   const { result } = row;
   const { emotion, sentiment, source, confidence } = result;
   const [copy, setCopy] = useState("Copy");
+  const resetCopy = useRef<number | undefined>(undefined);
+  const copyRequest = useRef(0);
+  useEffect(() => () => {
+    copyRequest.current++;
+    window.clearTimeout(resetCopy.current);
+  }, []);
   const demo = source === "demo";
   const score = demo ? "Demo score" : "Model confidence";
   const percent = (confidence * 100).toFixed(1) + "%";
   const engine = demo ? "On-device demo" : "Flask model";
   async function copyResult() {
+    const request = ++copyRequest.current;
+    window.clearTimeout(resetCopy.current);
     try {
       await navigator.clipboard.writeText(
         [row.text, emotion + " · " + sentiment + " sentiment", engine + " · " + score + " " + percent].join("\n")
       );
+      if (request !== copyRequest.current) return;
       setCopy("Copied");
-      setTimeout(() => setCopy("Copy"), 2000);
+      resetCopy.current = window.setTimeout(() => setCopy("Copy"), 2000);
     } catch {
-      setCopy("Copy unavailable");
+      if (request === copyRequest.current) setCopy("Copy unavailable");
     }
   }
   return (

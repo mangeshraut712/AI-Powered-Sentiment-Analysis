@@ -1,8 +1,12 @@
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, dl, dd { margin: 0; }
-body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-.app {
+body {
   --bg: #f8f8f5;
+  background: var(--bg);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.app {
+  min-height: 100dvh;
   --ink: #1c2230;
   --muted: #5d626c;
   --panel: #fff;
@@ -14,9 +18,11 @@ body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
-.dark {
+body:has(> .app.dark), .dark {
   color-scheme: dark;
   --bg: #15171c;
+}
+.dark {
   --ink: #fcfcf9;
   --panel: #20242b;
   --muted: #bec3cf;
