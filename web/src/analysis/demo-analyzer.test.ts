@@ -70,7 +70,7 @@ test("unavailable or malformed model results fall back to word matches", async (
   assert.deepEqual(await analyzeTextWithFallback("wow"), {
     emotion: "Happiness", sentiment: "Positive", confidence: 0.62, source: "api",
   });
-  for (const invalid of [{ emotion: "System Not Ready" }, { sentiment: "Error" }, { emotion_confidence: 1.2 }]) {
+  for (const invalid of [{ emotion: "System Not Ready" }, { sentiment: "Error" }, { sentiment: "Neutral" }, { emotion_confidence: 1.2 }]) {
     response = { ...valid, ...invalid };
     assert.deepEqual(await analyzeTextWithFallback("wow"), analyzeWithLexicon("wow"));
   }

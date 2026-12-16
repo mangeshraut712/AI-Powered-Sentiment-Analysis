@@ -311,7 +311,7 @@ export async function analyzeTextWithFallback(text: string): Promise<AnalysisRes
           typeof data.emotion !== "string" ||
           (normalizeEmotion(data.emotion) === "Neutral" && data.emotion.trim().toLowerCase() !== "neutral") ||
           typeof data.sentiment !== "string" ||
-          !/^(positive|pos|negative|neg|neutral)$/i.test(data.sentiment.trim()) ||
+          !/^(positive|pos|negative|neg)$/i.test(data.sentiment.trim()) ||
           typeof data.emotion_confidence !== "number" ||
           !Number.isFinite(data.emotion_confidence) ||
           data.emotion_confidence <= 0 || data.emotion_confidence > 1
