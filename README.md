@@ -1,4 +1,4 @@
-# AI-Powered Sentiment Analysis
+# Sentiment and Emotion Analysis
 
 Classifies **binary sentiment** (positive / negative) and **seven emotions** (happiness, sadness, anger, love, surprise, worry, neutral) from text. Naive Bayes and logistic regression sit behind a Flask API; the Next.js UI is the product surface.
 
@@ -10,6 +10,10 @@ Classifies **binary sentiment** (positive / negative) and **seven emotions** (ha
 ![Python](https://img.shields.io/badge/Python-3.8%2B-blue)
 ![Flask](https://img.shields.io/badge/Flask-API-green)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
+
+Compare a positive and a negative sentence, then inspect which preprocessing choices affect the predictions.
+
+[Quick start](docs/QUICK_START.md) · [Methodology](docs/methodology.md) · [Prediction script](scripts/predict.py) · [All guides](docs/README.md)
 
 ## Screenshots
 
