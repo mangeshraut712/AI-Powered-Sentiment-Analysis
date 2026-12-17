@@ -48,7 +48,7 @@ Demonstrates using the REST API for integration.
 **Run:**
 ```bash
 # First, start the web server
-python src/web/app.py
+python src/app.py
 
 # Then in another terminal
 python examples/example_3_api.py
@@ -74,7 +74,7 @@ python examples/example_1_basic.py
 python examples/example_2_batch.py
 
 # Example 3 (requires web server)
-python src/web/app.py &
+python src/app.py &
 sleep 2
 python examples/example_3_api.py
 ```
@@ -84,10 +84,10 @@ python examples/example_3_api.py
 Use these examples as templates for your own applications:
 
 ```python
-from src.models.sentiment_classifier import SentimentClassifier
+from src.models import BinaryClassifier
 
 # Initialize
-classifier = SentimentClassifier()
+classifier = BinaryClassifier()
 
 # Your code here
 sentiment, confidence = classifier.classify("Your text")
@@ -96,6 +96,6 @@ print(f"{sentiment}: {confidence:.2%}")
 
 ## More Resources
 
-- [Quick Start Guide](../docs/QUICKSTART.md)
-- [API Documentation](../docs/API.md)
+- [Quick Start Guide](../docs/QUICK_START.md)
+- [API Documentation](../README.md#flask-api-trained-models)
 - [Main README](../README.md)
