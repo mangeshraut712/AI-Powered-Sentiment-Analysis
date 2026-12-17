@@ -179,8 +179,16 @@ function Analyzer() {
     <section id="demo" aria-labelledby="title">
       <div className="intro row">
         <div>
+          <div className="spectrum" aria-hidden="true">
+            {[-2,-1,0,1,2].map((mood,i) => (
+              <svg key={mood} viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="17" fill={["#fb9078","#ffa96e","#ffda56","#bcdc87","#67d8be"][i]} />
+                <path d={`M13 12v3 M23 12v3 M10 23 Q18 ${23+mood*5} 26 23`} stroke="#231e17" strokeWidth="2.3" strokeLinecap="round" fill="none" />
+              </svg>
+            ))}
+          </div>
           <h1 id="title">Sentiment analyzer</h1>
-          <p>Explore the emotion behind a message and see which words shape its tone.</p>
+          <p>Check one message or compare lines to see which words change the tone.</p>
         </div>
         <div className="mode" role="group" aria-label="Analysis mode">
           {[false, true].map((multi) => (
