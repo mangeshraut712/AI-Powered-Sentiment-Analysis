@@ -70,16 +70,18 @@ def check_project_structure():
     print_header("Checking Project Structure")
     
     required_dirs = [
-        'data/raw',
-        'data/processed',
         'src',
         'notebooks',
+        'docs',
+    ]
+    # data/raw holds the downloaded dataset, and the rest are written by
+    # scripts/run_analysis.py, so a fresh checkout lacks them. Create them.
+    generated_dirs = [
+        'data/raw',
+        'data/processed',
         'results/figures',
         'results/models',
         'results/metrics',
-        'docs',
-        'results/metrics',
-        'docs'
     ]
     
     project_root = Path(__file__).parent.parent
@@ -93,6 +95,14 @@ def check_project_structure():
             print(f"❌ {dir_path}/ - MISSING")
             missing_dirs.append(dir_path)
     
+    for dir_path in generated_dirs:
+        full_path = project_root / dir_path
+        if full_path.exists():
+            print(f"✅ {dir_path}/")
+        else:
+            full_path.mkdir(parents=True, exist_ok=True)
+            print(f"✅ {dir_path}/ - created")
+
     if missing_dirs:
         print(f"\n⚠️  Missing directories: {', '.join(missing_dirs)}")
         return False
