@@ -15,11 +15,14 @@ TIMEOUT = 10
 def analyze(text):
     """POST /api/analyze and return the parsed JSON, or None on an error response."""
     response = requests.post(f"{BASE_URL}/api/analyze", json={"text": text}, timeout=TIMEOUT)
-    result = response.json()
     if response.status_code != 200:
-        print(f"❌ Error {response.status_code}: {result.get('error', 'unknown error')}\n")
+        try:
+            message = response.json().get("error", "unknown error")
+        except ValueError:
+            message = response.text.strip()[:200] or "unknown error"
+        print(f"❌ Error {response.status_code}: {message}\n")
         return None
-    return result
+    return response.json()
 
 
 def sentiment_line(result):
@@ -64,7 +67,11 @@ def run_demo():
     if response.status_code != 200:
         print(f"❌ Error: {response.status_code}\n")
         return
-    stats = response.json()
+    try:
+        stats = response.json()
+    except ValueError:
+        print("❌ /api/stats did not return JSON\n")
+        return
     binary = stats.get("binary")
     if binary is None:
         print("No trained binary model is loaded.")
@@ -89,8 +96,8 @@ def main():
     print("=" * 60 + "\n")
     try:
         run_demo()
-    except requests.exceptions.ConnectionError:
-        print(f"❌ Could not reach the API at {BASE_URL}.")
+    except requests.exceptions.RequestException as exc:
+        print(f"❌ Could not reach the API at {BASE_URL} ({type(exc).__name__}).")
         print("Start it first: python src/app.py")
         return 1
     print("=" * 60)
