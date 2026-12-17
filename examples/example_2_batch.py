@@ -7,12 +7,19 @@ import sys
 import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from src.models.sentiment_classifier import SentimentClassifier
+from src.models import BinaryClassifier
 import time
 
 # Initialize classifier
 print("🤖 Initializing Sentiment Classifier...")
-classifier = SentimentClassifier()
+classifier = BinaryClassifier()
+
+# A fresh checkout has no trained binary model; explain how to train one
+# instead of failing later with "Model not trained".
+if classifier.total_words == 0:
+    print("No trained binary model found.")
+    print("Train one first: python cli.py train --train-dir ./train")
+    sys.exit(1)
 
 # Sample movie reviews
 reviews = [
