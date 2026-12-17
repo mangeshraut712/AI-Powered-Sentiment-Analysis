@@ -51,7 +51,7 @@ sys.path.append('.')
 from src.data_loader import load_dataset
 from src.preprocessing import preprocess_pipeline
 from src.feature_engineering import create_tfidf_features
-from src.models import SentimentClassifier, train_test_split_data
+from src.models import EmotionClassifier, train_test_split_data
 from src.visualization import plot_sentiment_distribution
 
 # 1. Load data
@@ -77,7 +77,7 @@ X_train, X_test, y_train, y_test = train_test_split_data(X, y)
 
 # 6. Train model
 print("\nTraining model...")
-classifier = SentimentClassifier(model_type='logistic_regression')
+classifier = EmotionClassifier(model_type='logistic_regression')
 classifier.train(X_train, y_train)
 
 # 7. Evaluate
@@ -126,9 +126,9 @@ for sentiment, words in keywords.items():
 
 ### Task 4: Train a Model
 ```python
-from src.models import SentimentClassifier
+from src.models import EmotionClassifier
 
-classifier = SentimentClassifier(model_type='naive_bayes')
+classifier = EmotionClassifier(model_type='naive_bayes')
 classifier.train(X_train, y_train)
 metrics = classifier.evaluate(X_test, y_test)
 ```

@@ -73,16 +73,16 @@ plot_sentiment_distribution(
 
 ### Saving Models
 ```python
-from src.models import SentimentClassifier
+from src.models import EmotionClassifier
 
-classifier = SentimentClassifier(model_type='logistic_regression')
+classifier = EmotionClassifier(model_type='logistic_regression')
 classifier.train(X_train, y_train)
 classifier.save_model('results/models/logistic_regression_20241209.pkl')
 ```
 
 ### Loading Models
 ```python
-classifier = SentimentClassifier(model_type='logistic_regression')
+classifier = EmotionClassifier(model_type='logistic_regression')
 classifier.load_model('results/models/logistic_regression_20241209.pkl')
 predictions = classifier.predict(X_test)
 ```
