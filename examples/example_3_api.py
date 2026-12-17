@@ -12,17 +12,29 @@ BASE_URL = "http://localhost:5001"
 TIMEOUT = 10
 
 
+def parse_json(response):
+    """Return the decoded JSON body, or None if the body is not JSON."""
+    try:
+        return response.json()
+    except ValueError:
+        return None
+
+
 def analyze(text):
-    """POST /api/analyze and return the parsed JSON, or None on an error response."""
+    """POST /api/analyze and return the parsed JSON object, or None on an error response."""
     response = requests.post(f"{BASE_URL}/api/analyze", json={"text": text}, timeout=TIMEOUT)
+    payload = parse_json(response)
     if response.status_code != 200:
-        try:
-            message = response.json().get("error", "unknown error")
-        except ValueError:
+        if isinstance(payload, dict):
+            message = payload.get("error", "unknown error")
+        else:
             message = response.text.strip()[:200] or "unknown error"
         print(f"❌ Error {response.status_code}: {message}\n")
         return None
-    return response.json()
+    if not isinstance(payload, dict):
+        print("❌ /api/analyze did not return a JSON object\n")
+        return None
+    return payload
 
 
 def sentiment_line(result):
@@ -67,10 +79,9 @@ def run_demo():
     if response.status_code != 200:
         print(f"❌ Error: {response.status_code}\n")
         return
-    try:
-        stats = response.json()
-    except ValueError:
-        print("❌ /api/stats did not return JSON\n")
+    stats = parse_json(response)
+    if not isinstance(stats, dict):
+        print("❌ /api/stats did not return a JSON object\n")
         return
     binary = stats.get("binary")
     if binary is None:
