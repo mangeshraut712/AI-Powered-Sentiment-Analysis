@@ -1,7 +1,3 @@
-import sys
-import os
-import subprocess
-import time
 from src.models import BinaryClassifier as SentimentClassifier
 
 def banner(text):
@@ -29,7 +25,6 @@ def demo_binary_sentiment():
         for text in samples:
             try:
                 sentiment, confidence = clf.classify(text)
-                icon = "qm" if sentiment == "positive" else "qm" # placeholder
                 icon = "🟢" if sentiment == "positive" else "🔴"
                 
                 print(f"📝 Text: \"{text}\"")
@@ -43,7 +38,8 @@ def demo_binary_sentiment():
 
 def check_web_app():
     banner("Checking Emotion Detection Web App (Original Project)")
-    print("✅ Web Application is serving at http://localhost:3000")
+    print("Start the web app from web/ with: npm run dev")
+    print("   It serves http://localhost:3000 when running.")
     print("   - 🎨 Interface: Modern Minimalist (Next.js 16)")
     print("   - 🧠 Model:     Advanced Emotion Detection (7 classes)")
     print("   - 📊 Features:  Real-time visualization, Dark mode")
