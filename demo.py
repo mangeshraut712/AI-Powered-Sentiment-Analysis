@@ -1,6 +1,5 @@
 from src.models import BinaryClassifier as SentimentClassifier
 
-
 def banner(text):
     print("\n" + "="*60)
     print(f"  {text}")
