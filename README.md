@@ -146,3 +146,5 @@ From 6 December 2026 at 16:30 UTC until 5 January 2027 at 16:30 UTC, the GitHub 
 ## Official end-to-end regression
 
 See [Tester Army flow inventory](docs/TESTER_ARMY.md) for six real browser/API/CLI/ML journeys, isolated setup and concrete limits. Run `npm --prefix web run test:tester-army`. Tests use temporary synthetic emotion models and preserve existing data. The original emotion vectorizer is currently absent; successful synthetic tests do not restore the original model.
+
+[Repository guide](REPOSITORY_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
