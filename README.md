@@ -49,8 +49,12 @@ GITHUB_PAGES=true npm run build   # writes web/out for Pages
 
 ### Flask API (trained models)
 
+Open a second terminal in the repository root. The requirements and `src/app.py` are outside the `web` directory.
+
 ```bash
-pip install -r requirements.txt
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 python -m nltk.downloader punkt stopwords wordnet
 python src/app.py
 # http://localhost:5001  —  POST /api/analyze  GET /api/stats  GET /health
