@@ -56,6 +56,16 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m nltk.downloader punkt stopwords wordnet
+```
+
+A fresh checkout can serve `/health` with both model flags set to `false`. Prepare the models you need before starting Flask.
+
+- **Binary sentiment** — Prepare labeled files as described in the [CLI instructions](#cli), then run `python cli.py train --train-dir ./train`.
+- **Emotion** — Follow the [dataset guide](data/README.md), place `tweet_emotions.csv` in `data/raw/`, and run `python scripts/run_analysis.py` from the repository root.
+
+Restart Flask after training. Check `binary_loaded` and `emotion_loaded` at `/health` before relying on inference.
+
+```bash
 python src/app.py
 # http://localhost:5001  —  POST /api/analyze  GET /api/stats  GET /health
 ```
@@ -81,6 +91,7 @@ dependencies above, then train and classify from the repository root:
 ```bash
 python cli.py train --train-dir ./train
 python cli.py classify --text "This product is a complete failure."
+# After generating the emotion artifacts above:
 python cli.py emotion --text "I am feeling wonderful today!"
 python cli.py stats --top-n 15
 python demo.py
