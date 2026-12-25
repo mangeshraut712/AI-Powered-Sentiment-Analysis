@@ -146,39 +146,39 @@ def main():
         print(f"   - {emotion:15s}: {', '.join(words[:5])}")
     
     # ========================================================================
-    # STEP 4: Feature Engineering
+    # STEP 4: Train-Test Split
     # ========================================================================
-    print_section("STEP 4: Feature Engineering")
-    
-    print("🔧 Creating TF-IDF features...")
-    X, vectorizer, feature_names = create_tfidf_features(
-        df_clean,
+    print_section("STEP 4: Splitting Data")
+
+    # Split documents before fitting vocabulary or inverse document frequencies.
+    train_df, test_df, y_train, y_test = train_test_split_data(
+        df_clean, df_clean['sentiment'], test_size=0.2, random_state=42
+    )
+    print(f"✅ Data split complete!")
+    print(f"   - Training set: {len(train_df):,} samples ({len(train_df)/len(df_clean)*100:.1f}%)")
+    print(f"   - Test set:     {len(test_df):,} samples ({len(test_df)/len(df_clean)*100:.1f}%)")
+
+    # ========================================================================
+    # STEP 5: Feature Engineering
+    # ========================================================================
+    print_section("STEP 5: Feature Engineering")
+
+    print("🔧 Creating TF-IDF features from training documents...")
+    X_train, vectorizer, feature_names = create_tfidf_features(
+        train_df,
         max_features=500,
         ngram_range=(1, 2),
         min_df=2
     )
-    y = df_clean['sentiment']
-    
+    X_test = vectorizer.transform(test_df['cleaned_text'])
+
     print(f"✅ Features created!")
-    print(f"   - Feature matrix shape: {X.shape}")
+    print(f"   - Training feature matrix shape: {X_train.shape}")
+    print(f"   - Test feature matrix shape: {X_test.shape}")
     print(f"   - Number of features: {len(feature_names)}")
     print(f"   - Feature type: TF-IDF (unigrams + bigrams)")
     print(f"   - Sample features: {', '.join(feature_names[:5])}")
-    
-    # ========================================================================
-    # STEP 5: Train-Test Split
-    # ========================================================================
-    print_section("STEP 5: Splitting Data")
-    
-    X_train, X_test, y_train, y_test = train_test_split_data(
-        X, y, test_size=0.2, random_state=42
-    )
-    
-    print(f"✅ Data split complete!")
-    print(f"   - Training set: {X_train.shape[0]:,} samples ({X_train.shape[0]/len(df_clean)*100:.1f}%)")
-    print(f"   - Test set:     {X_test.shape[0]:,} samples ({X_test.shape[0]/len(df_clean)*100:.1f}%)")
-    print(f"   - Features:     {X_train.shape[1]:,}")
-    
+
     # ========================================================================
     # STEP 6: Model Training
     # ========================================================================
@@ -301,7 +301,7 @@ def main():
 📊 Summary:
    - Dataset: {len(df):,} tweets analyzed
    - Emotions: {df_clean['sentiment'].nunique()} categories
-   - Features: {X.shape[1]:,} TF-IDF features
+   - Features: {X_train.shape[1]:,} TF-IDF features
    - Models trained: 2 (Logistic Regression, Naive Bayes)
    - Best model: {best_model_name}
    - Best accuracy: {best_accuracy:.2%}
