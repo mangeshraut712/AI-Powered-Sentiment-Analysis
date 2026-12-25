@@ -76,9 +76,12 @@ Computed the following statistics:
 ## 4. Feature Engineering
 
 ### 4.1 TF-IDF Vectorization
+
+The runnable emotion training pipeline (`scripts/run_analysis.py`) performs the stratified split before fitting TF-IDF. Only training documents determine the vocabulary and inverse document frequencies; the held-out documents are transformed with the saved training vectorizer. Earlier reported results are historical, not newly recalculated after this correction.
+
 ```python
 Parameters:
-- max_features: 1000
+- max_features: 500  # Runnable script
 - ngram_range: (1, 2)  # Unigrams and bigrams
 - min_df: 2
 - stop_words: 'english'
