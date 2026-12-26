@@ -124,3 +124,25 @@ test('copy feedback belongs to the result that was copied', async ({ app, browse
   await browser.evaluate(() => window.dispatchEvent(new Event('finish-copy')));
   await expect(browser.locator('.reading button')).toHaveText(/^Copied$/i);
 });
+
+test('switching long compared lines starts each selected message at its beginning', async ({ app, browser, screen }) => {
+ await app.open('/');
+ await screen.getByRole('button', 'Compare lines').tap();
+ const first = 'FIRST ' + 'good '.repeat(310) + 'end1';
+ const second = 'SECOND ' + 'bad '.repeat(420) + 'end2';
+ await browser.locator('#emotion-text-input').fill(first + '\n' + second);
+ await screen.getByRole('button', 'Compare messages').tap();
+ const selected = browser.locator('.selected-message');
+ await expect(selected).toContainText('FIRST');
+ for (const [index, prefix] of [[2, 'SECOND'], [1, 'FIRST']] as const) {
+  const offset = await browser.evaluate(() => {
+   const pane = document.querySelector('.selected-message')!;
+   pane.scrollTop = 350;
+   return pane.scrollTop;
+  });
+  expect(offset).toBeGreaterThan(0);
+  await browser.locator(`.lines button:nth-child(${index})`).click();
+  await expect(selected).toContainText(prefix);
+  expect(await browser.evaluate(() => document.querySelector('.selected-message')!.scrollTop)).toBe(0);
+ }
+});

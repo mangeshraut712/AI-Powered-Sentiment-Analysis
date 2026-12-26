@@ -148,6 +148,7 @@ function Analyzer() {
   const output = useRef<HTMLDivElement>(null);
   const text = compare ? batch : single;
   const row = rows[selected];
+  const resultKey = row ? `${analysisId}:${row.line}` : undefined;
   const characters = Array.from(text).length;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const oversized = characters > 10000;
@@ -253,7 +254,7 @@ function Analyzer() {
           </div>
           {compare && rows.length > 0 &&
             <Comparison rows={rows} selected={selected} onSelect={setSelected} />}
-          {row ? <Reading key={`${analysisId}:${row.line}`} row={row} /> :
+          {row ? <Reading key={resultKey} row={row} /> :
             <div className="panel waiting">
               <MessageSquareText />
               <h2>{busy ? "Analyzing…" : compare ? "Compare the tone" : "Ready to analyze"}</h2>
@@ -264,7 +265,7 @@ function Analyzer() {
           <section className="panel explanation">
             <div>
               <h2><WandSparkles /> {row.result.source === "demo" ? "Word matches" : "Model details"}{compare && ` · Line ${row.line}`}</h2>
-              {compare ? <p className="caption selected-message" tabIndex={row.text.length > 220 ? 0 : undefined}>{row.text}</p> :
+              {compare ? <p key={resultKey} className="caption selected-message" tabIndex={row.text.length > 220 ? 0 : undefined}>{row.text}</p> :
                 <p className="caption">Emotion and sentiment are scored separately.</p>}
             </div>
             <Explanation result={row.result} />
