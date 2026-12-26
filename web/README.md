@@ -14,6 +14,8 @@ The [demo analyzer](src/analysis/demo-analyzer.ts) matches distinct words and ph
 
 GitHub Pages uses this dictionary. On localhost, single-message analysis tries the Flask API at `http://localhost:5001` when you submit text. Set `NEXT_PUBLIC_API_URL` at build time to override the endpoint. If either model is unavailable, the interface labels the fallback as an on-device demo. See the [project setup guide](../README.md#how-to-run) for model prerequisites.
 
+The Dataset charts identify their sources separately. The bundled Flask endpoint returns a fixed project snapshot for the seven emotions even when it serves review counts from a trained binary classifier. Longer feature names wrap inside their labels.
+
 ## Development
 
 Use Node 22.13+ or Node 24. Run these commands in `web/`.
