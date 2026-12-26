@@ -82,6 +82,10 @@ NEXT_PUBLIC_API_URL=https://your-api.example.com npm run dev
 
 ### CLI
 
+When using the Python API, a rejected single-class training attempt leaves
+the classifier unchanged. You can correct the reviews and retry on the same
+instance. Successful calls still extend any counts already loaded.
+
 A fresh checkout has no trained binary model. Put plain-text reviews in
 `./train`, including both ratings above 3 (positive) and ratings 3 or below
 (negative). The rating is the second dash-separated field in the filename,
