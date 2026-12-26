@@ -178,7 +178,7 @@ class SentimentClassifier:
         
         files = [f for f in os.listdir(train_dir) if os.path.isfile(os.path.join(train_dir, f))]
         
-        # Stage this attempt so a rejected batch cannot seed a later retry.
+        # Add reviews to copies of existing counts and validate the combined totals.
         num_positive_docs = self.num_positive_docs
         num_negative_docs = self.num_negative_docs
         positive_words = self.positive_words.copy()

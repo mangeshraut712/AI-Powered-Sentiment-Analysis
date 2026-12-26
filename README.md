@@ -82,9 +82,11 @@ NEXT_PUBLIC_API_URL=https://your-api.example.com npm run dev
 
 ### CLI
 
-When using the Python API, a rejected single-class training attempt leaves
-the classifier unchanged. You can correct the reviews and retry on the same
-instance. Successful calls still extend any counts already loaded.
+In the Python API, `BinaryClassifier.train` checks the combined counts from
+the existing model and the new reviews. If either class is missing, it raises
+`ValueError` and leaves the classifier unchanged so you can retry. Once the
+model has both classes, a batch of only positive or only negative reviews
+extends the existing counts.
 
 A fresh checkout has no trained binary model. Put plain-text reviews in
 `./train`, including both ratings above 3 (positive) and ratings 3 or below
