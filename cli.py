@@ -104,7 +104,7 @@ def classify_text(args):
         # Use provided text
         text = args.text
     
-    if not text:
+    if not text or not text.strip():
         logger.error("No text provided")
         return 1
     
@@ -158,7 +158,7 @@ def show_stats(args):
 def predict_emotion(args):
     """Predict emotion (7-class) using the complex pipeline"""
     text = args.text
-    if not text:
+    if not text or not text.strip():
         logger.error("No text provided")
         return 1
 

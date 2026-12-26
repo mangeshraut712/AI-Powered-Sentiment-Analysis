@@ -97,6 +97,10 @@ python cli.py stats --top-n 15
 python demo.py
 ```
 
+The `classify` and `emotion` commands exit with status 1 and report
+`No text provided` for empty or whitespace-only input. This also applies to
+files passed to `classify --file`.
+
 Emotion detection needs artifacts from `python scripts/run_analysis.py` (`results/models/`).
 
 ---
