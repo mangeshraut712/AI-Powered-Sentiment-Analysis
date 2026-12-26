@@ -72,3 +72,77 @@ test('actual seven-class analysis pipeline saves paired vectorizer models metric
  const r=JSON.parse(execFileSync('../.venv/bin/python',['../tests/tester-army/emotion_pipeline.py'],{encoding:'utf8',timeout:210000}));
  expect(r.models).toBe(3); expect(r.rows).toBe(140); expect(r.metrics_valid).toBe(true); expect(r.prediction).toBe(true);
 });
+
+test('analysis shortcuts leave an active input composition alone', async ({ app, browser, screen }) => {
+  await app.open('/');
+  const requests: string[] = [];
+  await browser.route('**/api/analyze', async route => {
+    if (route.request.method === 'POST') {
+      requests.push(JSON.parse(route.request.postData!).text);
+    }
+    await route.continue();
+  });
+  await screen.getByLabel('Your text').fill('great ni');
+  const accepted = await browser.evaluate(() => {
+    const input = document.querySelector('textarea')!;
+    return [{ ctrlKey: true }, { metaKey: true }].map(modifiers =>
+      input.dispatchEvent(new KeyboardEvent('keydown', {
+        ...modifiers, key: 'Enter', isComposing: true, bubbles: true, cancelable: true,
+      }))
+    );
+  });
+  expect(accepted).toEqual([true, true]);
+  expect(requests).toEqual([]);
+  await screen.getByLabel('Your text').fill('great 你');
+  await browser.locator('textarea').press('Control+Enter');
+  await expect(browser.locator('.reading .eyebrow')).toHaveText(/^Flask model$/i);
+  expect(requests).toEqual(['great 你']);
+});
+
+test('copy feedback belongs to the result that was copied', async ({ app, browser, screen }) => {
+  await app.open('/');
+  await expect(browser.locator('.reading .eyebrow')).toHaveText(/^On-device demo$/i);
+  await browser.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => new Promise<void>(resolve => {
+        window.addEventListener('finish-copy', () => resolve(), { once: true });
+      }) },
+    });
+    return null;
+  });
+  await browser.locator('.reading button').click();
+  await screen.getByRole('button', 'Analyze text', { exact: true }).tap();
+  await expect(browser.locator('.reading .eyebrow')).toHaveText(/^Flask model$/i);
+  await browser.evaluate(async () => {
+    window.dispatchEvent(new Event('finish-copy'));
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    return null;
+  });
+  await expect(browser.locator('.reading button')).toHaveText(/^Copy$/i);
+  await browser.locator('.reading button').click();
+  await browser.evaluate(() => window.dispatchEvent(new Event('finish-copy')));
+  await expect(browser.locator('.reading button')).toHaveText(/^Copied$/i);
+});
+
+test('switching long compared lines starts each selected message at its beginning', async ({ app, browser, screen }) => {
+ await app.open('/');
+ await screen.getByRole('button', 'Compare lines').tap();
+ const first = 'FIRST ' + 'good '.repeat(310) + 'end1';
+ const second = 'SECOND ' + 'bad '.repeat(420) + 'end2';
+ await browser.locator('#emotion-text-input').fill(first + '\n' + second);
+ await screen.getByRole('button', 'Compare messages').tap();
+ const selected = browser.locator('.selected-message');
+ await expect(selected).toContainText('FIRST');
+ for (const [index, prefix] of [[2, 'SECOND'], [1, 'FIRST']] as const) {
+  const offset = await browser.evaluate(() => {
+   const pane = document.querySelector('.selected-message')!;
+   pane.scrollTop = 350;
+   return pane.scrollTop;
+  });
+  expect(offset).toBeGreaterThan(0);
+  await browser.locator(`.lines button:nth-child(${index})`).click();
+  await expect(selected).toContainText(prefix);
+  expect(await browser.evaluate(() => document.querySelector('.selected-message')!.scrollTop)).toBe(0);
+ }
+});
