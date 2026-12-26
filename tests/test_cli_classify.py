@@ -47,3 +47,16 @@ def test_missing_inputs_fail_instead_of_reporting_success(tmp_path):
         result = run_cli(tmp_path, *args)
         assert result.returncode == 1, args
         assert "Traceback" not in result.stderr
+
+
+def test_blank_records_fail_before_prediction(tmp_path):
+    (tmp_path / "blank.txt").write_text("\n\t\n", encoding="utf-8")
+    for args in (
+        ("classify", "--text", " \t "),
+        ("classify", "--file", "blank.txt"),
+        ("emotion", "--text", "\u2003\n"),
+    ):
+        result = run_cli(tmp_path, *args)
+        assert result.returncode == 1, args
+        assert "No text provided" in result.stderr
+        assert "Confidence:" not in result.stdout
