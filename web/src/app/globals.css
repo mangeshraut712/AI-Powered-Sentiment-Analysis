@@ -132,6 +132,7 @@ i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; backgr
 .charts .mode { margin-top: 18px; }
 .bars { display: grid; margin: 24px 0 6px; gap: 14px; font-size: .91rem; font-variant-numeric: tabular-nums; }
 .bars > div { display: grid; grid-template-columns: 88px 1fr; }
+.bars dt { min-width: 0; overflow-wrap: anywhere; padding-inline-end: 8px; }
 .bars dd { display: flex; align-items: center; gap: 12px; }
 .bars span { width: 50px; text-align: right; color: var(--muted); }
 .bars .track { flex: 1; height: 12px; }
