@@ -178,6 +178,12 @@ class SentimentClassifier:
         
         files = [f for f in os.listdir(train_dir) if os.path.isfile(os.path.join(train_dir, f))]
         
+        # Add reviews to copies of existing counts and validate the combined totals.
+        num_positive_docs = self.num_positive_docs
+        num_negative_docs = self.num_negative_docs
+        positive_words = self.positive_words.copy()
+        negative_words = self.negative_words.copy()
+
         for idx, filename in enumerate(files):
             if (idx + 1) % 1000 == 0:
                 logger.info(f"Processed {idx + 1}/{len(files)} files")
@@ -201,20 +207,25 @@ class SentimentClassifier:
                 
                 # Update word counts based on sentiment
                 if rating > 3:  # Positive
-                    self.num_positive_docs += 1
+                    num_positive_docs += 1
                     for token in tokens:
-                        self.positive_words[token] = self.positive_words.get(token, 0) + 1
+                        positive_words[token] = positive_words.get(token, 0) + 1
                 else:  # Negative (rating <= 3)
-                    self.num_negative_docs += 1
+                    num_negative_docs += 1
                     for token in tokens:
-                        self.negative_words[token] = self.negative_words.get(token, 0) + 1
+                        negative_words[token] = negative_words.get(token, 0) + 1
             
             except Exception as e:
                 logger.warning(f"Error processing {filename}: {e}")
                 continue
         
-        if not self.num_positive_docs or not self.num_negative_docs:
+        if not num_positive_docs or not num_negative_docs:
             raise ValueError("Training requires both positive and negative reviews.")
+
+        self.num_positive_docs = num_positive_docs
+        self.num_negative_docs = num_negative_docs
+        self.positive_words = positive_words
+        self.negative_words = negative_words
 
         # Calculate totals
         self.total_positive_words = sum(self.positive_words.values())
