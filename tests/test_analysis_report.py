@@ -1,0 +1,81 @@
+"""Exercise the complete analysis report with small synthetic CSVs."""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def analyze(directory, pairs, *, filtered=False):
+    rows = [("happiness", "Bright JOY!!?"), ("sadness", "lonely rain")] * pairs
+    if filtered:
+        rows.insert(0, ("unmapped", "unrelated row"))
+    source = directory / "sample.csv"
+    pd.DataFrame(rows, columns=["sentiment", "content"]).to_csv(source, index=False)
+    output = directory / "custom output"
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/run_analysis.py"),
+         "--data-path", str(source), "--output-dir", str(output)],
+        cwd=directory, capture_output=True, text=True, check=True,
+    )
+    return result.stdout, output
+
+
+@pytest.fixture(scope="module")
+def filtered_run(tmp_path_factory):
+    return analyze(tmp_path_factory.mktemp("analysis"), 20, filtered=True)
+
+
+def test_preview_shows_both_versions_of_the_same_retained_row(filtered_run):
+    report, _ = filtered_run
+    examples = re.findall(r"Original: (.*?)\.\.\.\s+Cleaned:  (.*?)\.\.\.", report)
+    assert len(examples) == 3
+    for original, cleaned in examples:
+        assert original.lower().rstrip("!?") == cleaned
+
+
+def test_export_preserves_original_signals_and_normalized_lengths(filtered_run):
+    _, output = filtered_run
+    rows = pd.read_csv(output / "data/processed/processed_tweets.csv")
+    assert len(rows) == 40
+    for row in rows.itertuples():
+        assert row.exclamation_count == row.content.count("!")
+        assert row.question_count == row.content.count("?")
+        assert row.uppercase_ratio == pytest.approx(
+            sum(ch.isupper() for ch in row.content) / len(row.content)
+        )
+        assert row.char_count == len(row.cleaned_text)
+
+
+def test_summary_uses_observed_counts_and_actual_output_directories(filtered_run):
+    report, output = filtered_run
+    assert "Original emotions: 3" in report
+    assert "40 tweets analyzed" in report
+    summary = report.split("Outputs saved to:")[-1]
+    assert "--visualize" not in summary
+    for folder in ("data/processed", "results/models", "results/metrics"):
+        assert str(output / folder) in summary
+
+
+def test_four_holdout_rows_still_reach_the_save_step(tmp_path):
+    report, output = analyze(tmp_path, 10)
+    assert "Original emotions: 2" in report
+    assert report.count("Example ") == 4
+    assert len(list((output / "results/models").glob("*.pkl"))) == 3
+
+
+def test_original_signals_are_opt_in_and_missing_content_is_neutral():
+    from src.feature_engineering import add_text_statistics
+
+    frame = pd.DataFrame({"raw": ["WHY?", None], "cleaned_text": ["why", ""]})
+    default = add_text_statistics(frame)
+    observed = add_text_statistics(frame, original_column="raw")
+    assert default["question_count"].tolist() == [0, 0]
+    assert observed["question_count"].tolist() == [1, 0]
+    assert observed["uppercase_ratio"].tolist() == [0.75, 0.0]
+    assert observed["char_count"].tolist() == [3, 0]

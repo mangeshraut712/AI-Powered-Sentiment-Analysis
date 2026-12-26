@@ -131,7 +131,7 @@ def create_count_features(df, text_column='cleaned_text', max_features=1000,
     return feature_matrix, vectorizer, feature_names
 
 
-def add_text_statistics(df, text_column='cleaned_text'):
+def add_text_statistics(df, text_column='cleaned_text', *, original_column=None):
     """
     Add statistical features about the text.
     
@@ -141,7 +141,9 @@ def add_text_statistics(df, text_column='cleaned_text'):
         Input DataFrame
     text_column : str
         Name of the text column
-    
+    original_column : str, optional
+        Source for punctuation and uppercase features. Defaults to text_column.
+
     Returns:
     --------
     pd.DataFrame
@@ -160,17 +162,16 @@ def add_text_statistics(df, text_column='cleaned_text'):
         lambda x: np.mean([len(word) for word in str(x).split()]) if len(str(x).split()) > 0 else 0
     )
     
-    # Exclamation marks
-    df['exclamation_count'] = df[text_column].apply(lambda x: str(x).count('!'))
-    
-    # Question marks
-    df['question_count'] = df[text_column].apply(lambda x: str(x).count('?'))
-    
-    # Uppercase ratio
-    df['uppercase_ratio'] = df[text_column].apply(
-        lambda x: sum(1 for c in str(x) if c.isupper()) / len(str(x)) if len(str(x)) > 0 else 0
+    # Cleaning strips punctuation and case. Retain normalized length features
+    # but measure these signals on the original row when supplied.
+    source = df[original_column if original_column is not None else text_column]
+    text = source.fillna('').astype(str)
+    df['exclamation_count'] = text.str.count('!')
+    df['question_count'] = text.str.count(r'\?')
+    df['uppercase_ratio'] = text.apply(
+        lambda value: sum(c.isupper() for c in value) / len(value) if value else 0
     )
-    
+
     return df
 
 
