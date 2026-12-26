@@ -141,6 +141,7 @@ function Analyzer() {
   const [batch, setBatch] = useState(exampleLines);
   const [rows, setRows] = useState<Row[]>([{ line: 1, text: first, result: analyzeWithLexicon(first) }]);
   const [selected, setSelected] = useState(0);
+  const [analysisId, setAnalysisId] = useState(0);
   const [busy, setBusy] = useState(false);
   const api = useSyncExternalStore(subscribe, getApiBase, serverSnapshot);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -164,6 +165,8 @@ function Analyzer() {
     setBusy(true);
     try {
       const results = compare ? analyzeLines(text) : [{ line: 1, text, result: await analyzeTextWithFallback(text) }];
+      // A rerun can replace the demo with a model result on the same line.
+      setAnalysisId((id) => id + 1);
       setRows(results);
       setSelected(0);
       if (window.innerWidth <= 800) {
@@ -217,6 +220,7 @@ function Analyzer() {
               aria-describedby="limit privacy" aria-invalid={oversized}
               onChange={(event) => edit(event.target.value)}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
                 if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
                   event.preventDefault();
                   void analyze();
@@ -249,7 +253,7 @@ function Analyzer() {
           </div>
           {compare && rows.length > 0 &&
             <Comparison rows={rows} selected={selected} onSelect={setSelected} />}
-          {row ? <Reading key={row.line} row={row} /> :
+          {row ? <Reading key={`${analysisId}:${row.line}`} row={row} /> :
             <div className="panel waiting">
               <MessageSquareText />
               <h2>{busy ? "Analyzing…" : compare ? "Compare the tone" : "Ready to analyze"}</h2>
