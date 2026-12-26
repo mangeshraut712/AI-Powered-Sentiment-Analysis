@@ -105,15 +105,15 @@ def main():
     )
     
     print(f"✅ Preprocessing complete!")
-    print(f"   - Original emotions: 13")
+    print(f"   - Original emotions: {len(info['sentiment_counts'])}")
     print(f"   - Consolidated emotions: {df_clean['sentiment'].nunique()}")
     print(f"   - Tweets after filtering: {len(df_clean):,}")
     
     # Show sample cleaned text
     print(f"\n📝 Sample Cleaned Text:")
-    sample_idx = df_clean.sample(3, random_state=42).index
+    sample_idx = df_clean.sample(min(3, len(df_clean)), random_state=42).index
     for idx in sample_idx:
-        original = df.loc[idx, 'content'][:60]
+        original = str(df_clean.loc[idx, 'content'])[:60]
         cleaned = df_clean.loc[idx, 'cleaned_text'][:60]
         emotion = df_clean.loc[idx, 'sentiment']
         print(f"\n   Emotion: {emotion}")
@@ -127,7 +127,7 @@ def main():
     
     # Add text statistics
     print("📊 Computing text statistics...")
-    df_clean = add_text_statistics(df_clean)
+    df_clean = add_text_statistics(df_clean, original_column='content')
     
     # Show statistics
     print(f"\n📈 Text Statistics Summary:")
@@ -235,12 +235,12 @@ def main():
     
     # Show some predictions
     print(f"\n🔮 Sample Predictions (using {best_model_name}):")
-    sample_indices = np.random.choice(len(y_test), 5, replace=False)
+    sample_indices = np.random.choice(len(y_test), min(5, len(y_test)), replace=False)
     
     for i, idx in enumerate(sample_indices, 1):
         actual = y_test.iloc[idx]
         predicted = y_pred[idx]
-        text = df_clean.iloc[y_test.index[idx]]['cleaned_text'][:50]
+        text = test_df.iloc[idx]['cleaned_text'][:50]
         match = "✅" if actual == predicted else "❌"
         
         print(f"\n   Example {i} {match}:")
@@ -299,7 +299,7 @@ def main():
     
     print(f"""
 📊 Summary:
-   - Dataset: {len(df):,} tweets analyzed
+   - Dataset: {len(df_clean):,} tweets analyzed out of {len(df):,} loaded
    - Emotions: {df_clean['sentiment'].nunique()} categories
    - Features: {X_train.shape[1]:,} TF-IDF features
    - Models trained: 2 (Logistic Regression, Naive Bayes)
@@ -307,15 +307,14 @@ def main():
    - Best accuracy: {best_accuracy:.2%}
    
 📁 Outputs saved to:
-   - Processed data: data/processed/
-   - Models: results/models/
-   - Metrics: results/metrics/
+   - Processed data: {output_path.parent}
+   - Models: {lr_model_path.parent}
+   - Metrics: {metrics_path.parent}
    
 🎯 Next Steps:
-   1. Review saved results in results/ directory
+   1. Review saved results in the directories above
    2. Explore notebooks for detailed analysis
    3. Try predictions on new text
-   4. Visualize results (run with --visualize flag)
    
 ✅ Project successfully executed!
 """)
