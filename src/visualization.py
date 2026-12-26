@@ -11,6 +11,7 @@ import pandas as pd
 import numpy as np
 from wordcloud import WordCloud
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+from sklearn.utils.multiclass import unique_labels
 from pathlib import Path
 
 
@@ -44,10 +45,10 @@ def plot_sentiment_distribution(df, sentiment_column='sentiment', save_path=None
     plt.ylabel('Count', fontsize=12)
     plt.xticks(rotation=45, ha='right')
     
-    # Add value labels on bars
-    for i, v in enumerate(sentiment_counts):
-        ax.text(i, v + 50, str(v), ha='center', va='bottom', fontweight='bold')
-    
+    # Offset labels in points so small subsets and large datasets use the same gap.
+    ax.margins(y=0.1)
+    ax.bar_label(ax.containers[0], labels=sentiment_counts.astype(str), padding=3, fontweight='bold')
+
     plt.tight_layout()
     
     if save_path:
@@ -121,7 +122,7 @@ def plot_sentiment_word_clouds(df, text_column='cleaned_text',
     n_rows = (n_sentiments + n_cols - 1) // n_cols
     
     fig, axes = plt.subplots(n_rows, n_cols, figsize=(15, 5 * n_rows))
-    axes = axes.flatten() if n_sentiments > 1 else [axes]
+    axes = axes.ravel()
     
     for idx, sentiment in enumerate(sentiments):
         sentiment_texts = df[df[sentiment_column] == sentiment][text_column]
@@ -136,7 +137,7 @@ def plot_sentiment_word_clouds(df, text_column='cleaned_text',
         ).generate(text_data)
         
         axes[idx].imshow(wordcloud, interpolation='bilinear')
-        axes[idx].set_title(f'{sentiment.capitalize()}', fontsize=14, fontweight='bold')
+        axes[idx].set_title(str(sentiment).capitalize(), fontsize=14, fontweight='bold')
         axes[idx].axis('off')
     
     # Hide unused subplots
@@ -168,11 +169,13 @@ def plot_confusion_matrix(y_true, y_pred, labels=None, save_path=None):
     save_path : str or Path, optional
         Path to save the figure
     """
+    if labels is None:
+        labels = unique_labels(y_true, y_pred)
     cm = confusion_matrix(y_true, y_pred, labels=labels)
     
-    plt.figure(figsize=(10, 8))
+    _, ax = plt.subplots(figsize=(10, 8))
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=labels)
-    disp.plot(cmap='Blues', values_format='d')
+    disp.plot(ax=ax, cmap='Blues', values_format='d')
     
     plt.title('Confusion Matrix', fontsize=16, fontweight='bold')
     plt.xticks(rotation=45, ha='right')
@@ -282,9 +285,11 @@ def plot_sentiment_polarity(df, sentiment_column='sentiment', save_path=None):
     
     plt.figure(figsize=(12, 6))
     
-    for sentiment in df[sentiment_column].unique():
-        sentiment_data = df[df[sentiment_column] == sentiment]['polarity']
-        plt.hist(sentiment_data, bins=30, alpha=0.5, label=sentiment, edgecolor='black')
+    scores = df.dropna(subset=[sentiment_column, 'polarity'])
+    edges = np.histogram_bin_edges(scores['polarity'].to_numpy(dtype=float), bins=30)
+    for sentiment in scores[sentiment_column].unique():
+        sentiment_data = scores[scores[sentiment_column] == sentiment]['polarity']
+        plt.hist(sentiment_data, bins=edges, alpha=0.5, label=sentiment, edgecolor='black')
     
     plt.title('Sentiment Polarity Distribution', fontsize=16, fontweight='bold')
     plt.xlabel('Polarity Score', fontsize=12)
