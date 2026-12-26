@@ -75,6 +75,13 @@ test('actual seven-class analysis pipeline saves paired vectorizer models metric
 
 test('analysis shortcuts leave an active input composition alone', async ({ app, browser, screen }) => {
   await app.open('/');
+  const requests: string[] = [];
+  await browser.route('**/api/analyze', async route => {
+    if (route.request.method === 'POST') {
+      requests.push(JSON.parse(route.request.postData!).text);
+    }
+    await route.continue();
+  });
   await screen.getByLabel('Your text').fill('great ni');
   const accepted = await browser.evaluate(() => {
     const input = document.querySelector('textarea')!;
@@ -85,9 +92,11 @@ test('analysis shortcuts leave an active input composition alone', async ({ app,
     );
   });
   expect(accepted).toEqual([true, true]);
+  expect(requests).toEqual([]);
   await screen.getByLabel('Your text').fill('great 你');
   await browser.locator('textarea').press('Control+Enter');
   await expect(browser.locator('.reading .eyebrow')).toHaveText(/^Flask model$/i);
+  expect(requests).toEqual(['great 你']);
 });
 
 test('copy feedback belongs to the result that was copied', async ({ app, browser, screen }) => {
