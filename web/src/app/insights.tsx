@@ -31,6 +31,12 @@ export function Insights() {
     void fetchStatsWithFallback(DEMO_STATS).then(setStats);
   }, []);
   const { binary, emotions } = stats;
+  const reviewSource = stats === DEMO_STATS ? "Project snapshot" : "Flask dataset statistics";
+  const emotionSource = stats === DEMO_STATS || stats.emotion_source === "project_snapshot"
+    ? "Project snapshot"
+    : !stats.emotion_source && EMOTION_NAMES.every(name => emotions[name] === DEMO_STATS.emotions[name])
+      ? "Matches project snapshot"
+      : "Flask dataset statistics";
   const entries: FeatureCount[] = EMOTION_NAMES.map((name) => [name, emotions[name]]);
   const total = entries.reduce((sum, [, count]) => sum + count, 0);
 
@@ -38,16 +44,16 @@ export function Insights() {
     <>
       <section id="visualizations">
         <h2>Dataset insights</h2>
-        <p>{stats === DEMO_STATS ? "Project snapshot" : "Flask dataset statistics"} · These counts are independent of your text.</p>
+        <p>These counts are independent of your text.</p>
         <div className="charts">
           <article className="panel">
             <h3>Emotion distribution</h3>
-            <p className="caption">{total.toLocaleString("en-US")} tweets across seven labels</p>
+            <p className="caption">{emotionSource} · {total.toLocaleString("en-US")} tweets across seven labels</p>
             <Bars entries={entries} />
           </article>
           <article className="panel">
             <h3>Most frequent words</h3>
-            <p className="caption">{binary.positive_docs.toLocaleString("en-US")} positive and {binary.negative_docs.toLocaleString("en-US")} negative reviews</p>
+            <p className="caption">{reviewSource} · {binary.positive_docs.toLocaleString("en-US")} positive and {binary.negative_docs.toLocaleString("en-US")} negative reviews</p>
             <div className="mode" role="group" aria-label="Review sentiment">
               <button aria-pressed={positive} onClick={() => setPositive(true)}>Positive</button>
               <button aria-pressed={!positive} onClick={() => setPositive(false)}>Negative</button>

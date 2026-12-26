@@ -13,6 +13,7 @@ export type BinaryStats = {
 export type DatasetStats = {
   binary: BinaryStats;
   emotions: Record<string, number>;
+  emotion_source?: string;
 };
 
 /** Dataset snapshots used when the Flask API is not available (GitHub Pages). */

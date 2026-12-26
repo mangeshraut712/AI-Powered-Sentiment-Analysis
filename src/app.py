@@ -79,6 +79,7 @@ def stats():
     
     # Emotion Stats (Mock or Real if we loaded full dataset info, but usually model doesn't store training dist)
     # We'll serve static emotion stats from the paper/dataset description if model doesn't have it.
+    stats_data['emotion_source'] = 'project_snapshot'
     stats_data['emotions'] = {
         "Neutral": 8638, "Worry": 8459, "Happiness": 5209, 
         "Sadness": 5165, "Love": 3842, "Surprise": 2187, "Anger": 1433
