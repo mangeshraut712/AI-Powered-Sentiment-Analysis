@@ -108,7 +108,10 @@ Emotion detection needs artifacts from `python scripts/run_analysis.py` (`result
 
 Training writes both binary model files to temporary storage before replacing
 the saved counts. If the second replacement fails, training attempts to restore
-the first file and exits with status 1. Run one training process at a time.
+the first file and exits with status 1. If restoration also fails, the error
+identifies the retained backup and its destination. Stop using the mismatched
+model files and restore that backup to the indicated path before retrying.
+Run one training process at a time.
 
 ---
 

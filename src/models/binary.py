@@ -13,7 +13,7 @@ import os
 import pickle
 import shutil
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import mkdtemp
 import re
 from typing import Dict, List, Tuple, Optional
 from collections import Counter, defaultdict
@@ -116,8 +116,9 @@ class SentimentClassifier:
         positive = Path(self._get_model_path("positive"))
         negative = Path(self._get_model_path("negative"))
         Path("data/pickles").mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(dir="data/pickles") as directory:
-            staged = Path(directory)
+        staged = Path(mkdtemp(dir="data/pickles"))
+        preserve_backup = False
+        try:
             for label, words, count in (
                 ("positive", positive_words, positive_docs),
                 ("negative", negative_words, negative_docs),
@@ -133,10 +134,20 @@ class SentimentClassifier:
                 os.replace(staged / "negative", negative)
             except OSError:
                 if backup.exists():
-                    os.replace(backup, positive)
+                    try:
+                        os.replace(backup, positive)
+                    except OSError as restore_error:
+                        preserve_backup = True
+                        raise OSError(
+                            f"Model save and rollback failed. Restore {backup} to "
+                            f"{positive} before using the model again."
+                        ) from restore_error
                 else:
                     os.replace(positive, staged / "positive")
                 raise
+        finally:
+            if not preserve_backup:
+                shutil.rmtree(staged)
 
         logger.info(f"Model saved: {self.model_name}")
 

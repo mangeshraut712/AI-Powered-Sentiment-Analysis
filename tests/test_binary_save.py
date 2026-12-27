@@ -72,3 +72,33 @@ def test_second_failure_preserves_saved_counts(tmp_path, monkeypatch, failure):
     model.train(folder)
     assert model.num_positive_docs == model.num_negative_docs == 2
     assert BinaryClassifier().num_positive_docs == 2
+
+
+def test_failed_rollback_keeps_previous_counts_for_recovery(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    folder = training_data(tmp_path)
+    model = BinaryClassifier(load_existing=False)
+    model.train(folder)
+    positive = Path(model._get_model_path("positive"))
+    negative = Path(model._get_model_path("negative"))
+    previous = positive.read_bytes(), negative.read_bytes()
+    replace = os.replace
+
+    def fail_install_and_restore(source, destination):
+        if destination == negative:
+            raise OSError("negative write failed")
+        if Path(source).name == "previous":
+            raise OSError("restore failed")
+        return replace(source, destination)
+
+    monkeypatch.setattr(os, "replace", fail_install_and_restore)
+    with pytest.raises(OSError) as failure:
+        model.train(folder)
+    backups = list(positive.parent.glob("*/previous"))
+    assert len(backups) == 1
+    assert str(backups[0]) in str(failure.value)
+    assert (backups[0].read_bytes(), negative.read_bytes()) == previous
+    assert model.num_positive_docs == model.num_negative_docs == 1
+    replace(backups[0], positive)
+    restored = BinaryClassifier()
+    assert restored.num_positive_docs == restored.num_negative_docs == 1
