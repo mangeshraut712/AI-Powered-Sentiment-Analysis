@@ -68,8 +68,8 @@ def evaluate_model(args):
     
     if classifier.total_words == 0:
         logger.error(
-            "No trained binary model. Run 'python cli.py --model-name %s train --train-dir ./train' first.",
-            shlex.quote(args.model_name),
+            "No trained binary model. Run 'python cli.py %s train --train-dir ./train' first.",
+            shlex.quote(f"--model-name={args.model_name}"),
         )
         return 1
 

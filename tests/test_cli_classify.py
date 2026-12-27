@@ -1,5 +1,6 @@
 """Exercise binary classification through the documented CLI."""
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 
@@ -71,7 +72,7 @@ def test_evaluate_requires_the_selected_model_before_scoring(tmp_path):
 
     missing = run_cli(tmp_path, *model, "evaluate", "--test-dir", "reviews")
     assert missing.returncode == 1
-    assert "--model-name sample train" in missing.stderr
+    assert "--model-name=sample train" in missing.stderr
     assert "EVALUATION RESULTS" not in missing.stdout
     assert "Error evaluating" not in missing.stderr
 
@@ -113,3 +114,20 @@ def test_evaluate_requires_a_directory(tmp_path):
         assert "Test directory not found" in result.stderr
         assert "Traceback" not in result.stderr
         assert "EVALUATION RESULTS" not in result.stdout
+
+
+def test_evaluation_training_hint_works_for_option_like_names(tmp_path):
+    train = tmp_path / "train"
+    train.mkdir()
+    (train / "a-5-good.txt").write_text("excellent", encoding="utf-8")
+    (train / "b-1-bad.txt").write_text("awful", encoding="utf-8")
+    for name in ("-sample", "-sample with spaces"):
+        args = (f"--model-name={name}", "evaluate", "--test-dir", "train")
+        missing = run_cli(tmp_path, *args)
+        assert missing.returncode == 1
+        hint = missing.stderr.split("Run '", 1)[1].split("' first.", 1)[0]
+        command = shlex.split(hint)
+        assert command[:2] == ["python", "cli.py"]
+        trained = run_cli(tmp_path, *command[2:])
+        assert trained.returncode == 0, trained.stderr
+        assert run_cli(tmp_path, *args).returncode == 0
