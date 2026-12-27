@@ -106,6 +106,12 @@ python demo.py
 
 Emotion detection needs artifacts from `python scripts/run_analysis.py` (`results/models/`).
 
+New binary models store the training settings for bigrams, stop words and minimum
+word length in both count files. Loading restores these settings. Older models
+use the settings supplied at load time. Retrain older models with custom options
+before using them with Flask. Training and prediction both treat curly and
+straight apostrophes in contractions alike.
+
 Training writes both binary model files to temporary storage before replacing
 the saved counts. If the second replacement fails, training attempts to restore
 the first file and exits with status 1. If restoration also fails, the error

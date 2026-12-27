@@ -89,15 +89,24 @@ class SentimentClassifier:
             
             if os.path.exists(pos_path) and os.path.exists(neg_path):
                 with open(pos_path, 'rb') as f:
-                    model_data = pickle.load(f)
-                    self.positive_words = model_data['words']
-                    self.num_positive_docs = model_data['num_docs']
-                
+                    positive = pickle.load(f)
                 with open(neg_path, 'rb') as f:
-                    model_data = pickle.load(f)
-                    self.negative_words = model_data['words']
-                    self.num_negative_docs = model_data['num_docs']
-                
+                    negative = pickle.load(f)
+
+                tokenizer = positive.get("tokenizer")
+                if tokenizer != negative.get("tokenizer"):
+                    raise ValueError("Saved tokenizer settings differ between classes")
+                # Older models contain counts only. Keep their constructor settings.
+                if tokenizer is not None:
+                    self.use_bigrams, self.remove_stop_words, self.min_word_length = (
+                        tokenizer["use_bigrams"], tokenizer["remove_stop_words"],
+                        tokenizer["min_word_length"],
+                    )
+                self.positive_words = positive["words"]
+                self.num_positive_docs = positive["num_docs"]
+                self.negative_words = negative["words"]
+                self.num_negative_docs = negative["num_docs"]
+
                 self.total_positive_words = sum(self.positive_words.values())
                 self.total_negative_words = sum(self.negative_words.values())
                 self.total_words = self.total_positive_words + self.total_negative_words
@@ -119,12 +128,17 @@ class SentimentClassifier:
         staged = Path(mkdtemp(dir="data/pickles"))
         preserve_backup = False
         try:
+            tokenizer = {
+                "use_bigrams": self.use_bigrams,
+                "remove_stop_words": self.remove_stop_words,
+                "min_word_length": self.min_word_length,
+            }
             for label, words, count in (
                 ("positive", positive_words, positive_docs),
                 ("negative", negative_words, negative_docs),
             ):
                 with (staged / label).open("wb") as stream:
-                    pickle.dump({"words": words, "num_docs": count}, stream)
+                    pickle.dump({"words": words, "num_docs": count, "tokenizer": tokenizer}, stream)
 
             backup = staged / "previous"
             if positive.exists():
@@ -161,8 +175,8 @@ class SentimentClassifier:
         Returns:
             List of tokens
         """
-        # Convert to lowercase
-        text = text.lower()
+        # Preserve contractions when a keyboard substitutes a typographic apostrophe.
+        text = text.lower().replace("’", "'")
         
         # Extract words (alphanumeric + apostrophes for contractions)
         words = re.findall(r"\b[a-z]+(?:'[a-z]+)?\b", text)
