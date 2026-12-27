@@ -28,7 +28,8 @@ def extract_keywords(df, text_column='cleaned_text', sentiment_column='sentiment
     top_n : int
         Number of top keywords to extract
     method : str
-        Method to use ('frequency' or 'tfidf')
+        Use 'frequency' for raw counts or 'tfidf' for mean normalized TF-IDF
+        across documents within each sentiment, breaking ties alphabetically.
     
     Returns:
     --------
@@ -48,14 +49,18 @@ def extract_keywords(df, text_column='cleaned_text', sentiment_column='sentiment
             keywords[sentiment] = [word for word, count in word_counts.most_common(top_n)]
         
         elif method == 'tfidf':
-            # TF-IDF based keywords
-            vectorizer = TfidfVectorizer(max_features=top_n)
+            vectorizer = TfidfVectorizer()
             try:
-                vectorizer.fit(sentiment_texts)
-                keywords[sentiment] = vectorizer.get_feature_names_out().tolist()
-            except Exception:
+                matrix = vectorizer.fit_transform(sentiment_texts)
+            except ValueError:
+                # A group may contain no tokens after vectorization.
                 keywords[sentiment] = []
-    
+                continue
+
+            weights = np.asarray(matrix.mean(axis=0)).ravel()
+            order = np.argsort(-weights, kind="stable")[:max(0, top_n)]
+            keywords[sentiment] = vectorizer.get_feature_names_out()[order].tolist()
+
     return keywords
 
 
