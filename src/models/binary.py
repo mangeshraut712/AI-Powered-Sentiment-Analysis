@@ -11,6 +11,9 @@ Implements Naive Bayes with multiple improvements:
 import math
 import os
 import pickle
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import re
 from typing import Dict, List, Tuple, Optional
 from collections import Counter, defaultdict
@@ -108,30 +111,35 @@ class SentimentClassifier:
         
         return False
     
-    def _save_model(self):
-        """Save trained model"""
-        try:
-            os.makedirs("data/pickles", exist_ok=True)
-            
-            pos_data = {
-                'words': self.positive_words,
-                'num_docs': self.num_positive_docs
-            }
-            neg_data = {
-                'words': self.negative_words,
-                'num_docs': self.num_negative_docs
-            }
-            
-            with open(self._get_model_path("positive"), 'wb') as f:
-                pickle.dump(pos_data, f)
-            
-            with open(self._get_model_path("negative"), 'wb') as f:
-                pickle.dump(neg_data, f)
-            
-            logger.info(f"Model saved: {self.model_name}")
-        except Exception as e:
-            logger.error(f"Error saving model: {e}")
-    
+    def _save_model(self, positive_words, negative_words, positive_docs, negative_docs):
+        """Stage both outputs and undo the first replacement if the second fails."""
+        positive = Path(self._get_model_path("positive"))
+        negative = Path(self._get_model_path("negative"))
+        Path("data/pickles").mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir="data/pickles") as directory:
+            staged = Path(directory)
+            for label, words, count in (
+                ("positive", positive_words, positive_docs),
+                ("negative", negative_words, negative_docs),
+            ):
+                with (staged / label).open("wb") as stream:
+                    pickle.dump({"words": words, "num_docs": count}, stream)
+
+            backup = staged / "previous"
+            if positive.exists():
+                shutil.copy2(positive, backup)
+            os.replace(staged / "positive", positive)
+            try:
+                os.replace(staged / "negative", negative)
+            except OSError:
+                if backup.exists():
+                    os.replace(backup, positive)
+                else:
+                    os.replace(positive, staged / "positive")
+                raise
+
+        logger.info(f"Model saved: {self.model_name}")
+
     def tokenize(self, text: str) -> List[str]:
         """
         Advanced tokenization with preprocessing
@@ -225,6 +233,7 @@ class SentimentClassifier:
         if not positive_words and not negative_words:
             raise ValueError("Training found no usable words. Check the reviews and token filters.")
 
+        self._save_model(positive_words, negative_words, num_positive_docs, num_negative_docs)
         self.num_positive_docs = num_positive_docs
         self.num_negative_docs = num_negative_docs
         self.positive_words = positive_words
@@ -235,14 +244,12 @@ class SentimentClassifier:
         self.total_negative_words = sum(self.negative_words.values())
         self.total_words = self.total_positive_words + self.total_negative_words
         
-        logger.info(f"Training complete!")
+        logger.info("Training complete!")
         logger.info(f"Positive docs: {self.num_positive_docs}, "
                    f"Negative docs: {self.num_negative_docs}")
         logger.info(f"Unique positive features: {len(self.positive_words)}, "
                    f"Unique negative features: {len(self.negative_words)}")
         
-        # Save model
-        self._save_model()
     
     def classify(self, text: str) -> Tuple[str, float]:
         """

@@ -106,6 +106,10 @@ python demo.py
 
 Emotion detection needs artifacts from `python scripts/run_analysis.py` (`results/models/`).
 
+Training writes both binary model files to temporary storage before replacing
+the saved counts. If the second replacement fails, training attempts to restore
+the first file and exits with status 1. Run one training process at a time.
+
 ---
 
 ## What it is
