@@ -12,6 +12,17 @@ import neattext.functions as nfx
 from textblob import TextBlob
 
 
+def _separate_words(text):
+    """Inspect each punctuation run once, keeping non-word separators unchanged."""
+    def replace(match):
+        start, end = match.span()
+        if start and end < len(text) and text[start - 1].isalpha() and text[end].isalpha():
+            return " "
+        return match.group()
+
+    return re.sub(r"[.!?,;:。！？]+", replace, text)
+
+
 def clean_text(text, remove_urls=True, remove_handles=True, remove_punctuation=True, 
                lowercase=True, remove_stopwords=False):
     """
@@ -60,8 +71,7 @@ def clean_text(text, remove_urls=True, remove_handles=True, remove_punctuation=T
     
     # Remove punctuation
     if remove_punctuation:
-        # Keep separators between letters from joining neighboring words.
-        text = re.sub(r"(?<=[^\W\d_])[.!?,;:。！？]+(?=[^\W\d_])", " ", text)
+        text = _separate_words(text)
         text = nfx.remove_punctuations(text)
     
     # Remove stopwords

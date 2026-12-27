@@ -75,3 +75,8 @@ def test_sentence_separators_keep_adjacent_emotion_features():
 
 def test_word_internal_punctuation_retains_existing_normalization():
     assert clean_text("can't well-known 12.34 1,234") == "cant wellknown 1234 1234"
+
+
+def test_multiple_punctuation_runs_keep_word_and_number_boundaries():
+    assert clean_text("...bright?!calm,kind...quiet!!") == "bright calm kind quiet"
+    assert clean_text("price:12.50 happy!joyful 1,234") == clean_text("price:12.50 happy joyful 1,234")
