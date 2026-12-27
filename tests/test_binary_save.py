@@ -151,3 +151,27 @@ def test_cli_trained_grades_reach_default_inference(tmp_path, monkeypatch):
     assert restored.tokenize("A grade") == ["a", "grade", "a_grade"]
     assert restored.classify("A grade")[0] == "positive"
     assert restored.classify("F grade")[0] == "negative"
+
+
+@pytest.mark.parametrize("damage", ["missing", "invalid"])
+def test_failed_reload_preserves_existing_model(tmp_path, monkeypatch, damage):
+    import pickle
+
+    monkeypatch.chdir(tmp_path)
+    model = BinaryClassifier(load_existing=False)
+    model.train(training_data(tmp_path))
+    before = vars(model).copy()
+    for label in ("positive", "negative"):
+        path = tmp_path / f"data/pickles/{label}_enhanced.pkl"
+        data = pickle.loads(path.read_bytes())
+        data["tokenizer"] = dict(use_bigrams=False, remove_stop_words=False, min_word_length=1)
+        data["words"] = {"replacement": 7}
+        if label == "negative":
+            if damage == "missing":
+                del data["num_docs"]
+            else:
+                data["words"]["replacement"] = None
+        path.write_bytes(pickle.dumps(data))
+
+    assert model._load_model() is False
+    assert vars(model) == before

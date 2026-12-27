@@ -96,21 +96,23 @@ class SentimentClassifier:
                 tokenizer = positive.get("tokenizer")
                 if tokenizer != negative.get("tokenizer"):
                     raise ValueError("Saved tokenizer settings differ between classes")
+                # Resolve both files and totals before changing a working classifier.
+                pos_words, neg_words = positive["words"], negative["words"]
+                pos_docs, neg_docs = positive["num_docs"], negative["num_docs"]
+                pos_total, neg_total = sum(pos_words.values()), sum(neg_words.values())
+                total = pos_total + neg_total
+
                 # Older models contain counts only. Keep their constructor settings.
                 if tokenizer is not None:
                     self.use_bigrams, self.remove_stop_words, self.min_word_length = (
                         tokenizer["use_bigrams"], tokenizer["remove_stop_words"],
                         tokenizer["min_word_length"],
                     )
-                self.positive_words = positive["words"]
-                self.num_positive_docs = positive["num_docs"]
-                self.negative_words = negative["words"]
-                self.num_negative_docs = negative["num_docs"]
+                self.positive_words, self.negative_words = pos_words, neg_words
+                self.num_positive_docs, self.num_negative_docs = pos_docs, neg_docs
+                self.total_positive_words, self.total_negative_words = pos_total, neg_total
+                self.total_words = total
 
-                self.total_positive_words = sum(self.positive_words.values())
-                self.total_negative_words = sum(self.negative_words.values())
-                self.total_words = self.total_positive_words + self.total_negative_words
-                
                 logger.info(f"Loaded model: {self.model_name}")
                 logger.info(f"Positive words: {len(self.positive_words)}, "
                           f"Negative words: {len(self.negative_words)}")
