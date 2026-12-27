@@ -60,6 +60,8 @@ def clean_text(text, remove_urls=True, remove_handles=True, remove_punctuation=T
     
     # Remove punctuation
     if remove_punctuation:
+        # Keep separators between letters from joining neighboring words.
+        text = re.sub(r"(?<=[^\W\d_])[.!?,;:。！？]+(?=[^\W\d_])", " ", text)
         text = nfx.remove_punctuations(text)
     
     # Remove stopwords

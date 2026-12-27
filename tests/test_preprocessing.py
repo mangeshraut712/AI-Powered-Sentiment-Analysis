@@ -56,3 +56,22 @@ def test_clean_text_returns_empty_string_for_non_string_values():
     # row-level pipeline from raising on them.
     assert clean_text(None) == ""
     assert clean_text(float("nan")) == ""
+
+
+def test_sentence_separators_keep_adjacent_emotion_features():
+    from src.feature_engineering import create_tfidf_features
+
+    frame = pd.DataFrame({"cleaned_text": ["happy joyful"] * 4 + ["lonely sad"] * 6})
+    _, vectorizer, _ = create_tfidf_features(frame)
+    expected = vectorizer.transform(["happy joyful"])
+    assert expected.nnz > 0
+    for separator in ["!", "?", ".", "?!", "...", ";", ",", ":", "。", "！"]:
+        text = f"happy{separator}joyful"
+        assert clean_text(text, remove_punctuation=False) == text
+        cleaned = clean_text(text)
+        assert cleaned == "happy joyful"
+        assert (vectorizer.transform([cleaned]) != expected).nnz == 0
+
+
+def test_word_internal_punctuation_retains_existing_normalization():
+    assert clean_text("can't well-known 12.34 1,234") == "cant wellknown 1234 1234"
