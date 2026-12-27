@@ -51,3 +51,16 @@ def test_successful_training_still_extends_loaded_counts(tmp_path, monkeypatch):
     assert (saved.num_positive_docs, saved.num_negative_docs) == (2, 1)
     assert saved.positive_words == {"great": 1, "lovely": 1}
     assert saved.negative_words == {"awful": 1}
+
+
+def test_empty_vocabulary_is_rejected_before_updating_counts(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    model = BinaryClassifier(load_existing=False)
+    empty = reviews(tmp_path, "empty", (5, "the and"), (1, "and the"))
+    with pytest.raises(ValueError, match="no usable words"):
+        model.train(empty)
+
+    assert model.num_positive_docs == model.num_negative_docs == 0
+    assert not (tmp_path / "data" / "pickles").exists()
+    model.train(reviews(tmp_path, "valid", (5, "great"), (1, "awful")))
+    assert model.num_positive_docs == model.num_negative_docs == 1

@@ -222,6 +222,9 @@ class SentimentClassifier:
         if not num_positive_docs or not num_negative_docs:
             raise ValueError("Training requires both positive and negative reviews.")
 
+        if not positive_words and not negative_words:
+            raise ValueError("Training found no usable words. Check the reviews and token filters.")
+
         self.num_positive_docs = num_positive_docs
         self.num_negative_docs = num_negative_docs
         self.positive_words = positive_words

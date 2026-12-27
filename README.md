@@ -83,8 +83,9 @@ NEXT_PUBLIC_API_URL=https://your-api.example.com npm run dev
 ### CLI
 
 In the Python API, `BinaryClassifier.train` checks the combined counts from
-the existing model and the new reviews. If either class is missing, it raises
-`ValueError` and leaves the classifier unchanged so you can retry. Once the
+the existing model and the new reviews. If either class is missing or no words
+remain after filtering, it raises `ValueError` before changing the classifier
+or saving the model. You can correct the input and retry. Once the
 model has both classes, a batch of only positive or only negative reviews
 extends the existing counts.
 
