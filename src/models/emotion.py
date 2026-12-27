@@ -227,6 +227,13 @@ class SentimentClassifier:
         """
         with open(filepath, 'rb') as f:
             self.model = pickle.load(f)
+        # The saved file contains the estimator, independent of constructor defaults.
+        if isinstance(self.model, MultinomialNB):
+            self.model_type = "naive_bayes"
+        elif isinstance(self.model, LogisticRegression):
+            self.model_type = "logistic_regression"
+        else:
+            self.model_type = type(self.model).__name__
         
         self.is_fitted = True
         print(f"Model loaded from: {filepath}")
