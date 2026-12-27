@@ -14,9 +14,12 @@ from textblob import TextBlob
 
 def _separate_words(text):
     """Inspect each punctuation run once, keeping non-word separators unchanged."""
+    def word_edge(char):
+        return char.isalnum() and not char.isdecimal()
+
     def replace(match):
         start, end = match.span()
-        if start and end < len(text) and text[start - 1].isalpha() and text[end].isalpha():
+        if start and end < len(text) and word_edge(text[start - 1]) and word_edge(text[end]):
             return " "
         return match.group()
 

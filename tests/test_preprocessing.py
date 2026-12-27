@@ -80,3 +80,8 @@ def test_word_internal_punctuation_retains_existing_normalization():
 def test_multiple_punctuation_runs_keep_word_and_number_boundaries():
     assert clean_text("...bright?!calm,kind...quiet!!") == "bright calm kind quiet"
     assert clean_text("price:12.50 happy!joyful 1,234") == clean_text("price:12.50 happy joyful 1,234")
+
+
+def test_non_decimal_numeric_edges_keep_word_boundaries():
+    for left, right in [("joy²", "sad"), ("joy", "Ⅲsad"), ("happyⅣ", "²lonely")]:
+        assert clean_text(f"{left}?!{right}") == clean_text(f"{left} {right}")
