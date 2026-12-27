@@ -63,9 +63,11 @@ def load_dataset(filepath=None, verbose=True):
     if 'cleaned_text' in df:
         # Empty documents, literal NA tokens and leading zeroes are text.
         # Disable inference only for this column, leaving labels and metadata alone.
+        # Both reads preserve file order, but inferred row labels may be
+        # numeric in the first read and strings in the second.
         df['cleaned_text'] = pd.read_csv(
             filepath, usecols=['cleaned_text'], dtype=str, keep_default_na=False
-        )['cleaned_text']
+        )['cleaned_text'].to_numpy()
     
     if verbose:
         print(f"Dataset loaded successfully!")

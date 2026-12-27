@@ -39,3 +39,15 @@ def test_cleaned_text_preserves_literal_tokens_without_changing_missing_metadata
     restored = data_loader.load_dataset(path, verbose=False)
     assert restored["cleaned_text"].tolist() == ["NA", "001", "null"]
     assert restored["metadata"].isna().tolist() == [True, True, False]
+
+
+def test_cleaned_text_tracks_inferred_index_rows_in_file_order(tmp_path):
+    path = tmp_path / "indexed.csv"
+    path.write_text(
+        "cleaned_text,sentiment\n2,NA,love\n0,001,sadness\n2,,neutral\n",
+        encoding="utf-8",
+    )
+    restored = data_loader.load_dataset(path, verbose=False)
+    assert restored.index.tolist() == [2, 0, 2]
+    assert restored["cleaned_text"].tolist() == ["NA", "001", ""]
+    assert restored["sentiment"].tolist() == ["love", "sadness", "neutral"]
