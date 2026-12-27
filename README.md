@@ -99,6 +99,11 @@ python cli.py stats --top-n 15
 python demo.py
 ```
 
+Run `python cli.py evaluate --test-dir ./test` on separate labeled reviews
+using the same filename format. If you trained a named model, pass the same
+`--model-name` before `evaluate`. A missing model, missing test directory
+or zero evaluated reviews produces exit status 1 without a metrics report.
+
 The `classify` and `emotion` commands exit with status 1 and report
 `No text provided` for empty or whitespace-only input. This also applies to
 files passed to `classify --file`.

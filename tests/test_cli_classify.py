@@ -60,3 +60,56 @@ def test_blank_records_fail_before_prediction(tmp_path):
         assert result.returncode == 1, args
         assert "No text provided" in result.stderr
         assert "Confidence:" not in result.stdout
+
+
+def test_evaluate_requires_the_selected_model_before_scoring(tmp_path):
+    reviews = tmp_path / "reviews"
+    reviews.mkdir()
+    (reviews / "sample-5-good.txt").write_text("wonderful delightful", encoding="utf-8")
+    (reviews / "sample-1-bad.txt").write_text("terrible disappointing", encoding="utf-8")
+    model = ("--model-name", "sample")
+
+    missing = run_cli(tmp_path, *model, "evaluate", "--test-dir", "reviews")
+    assert missing.returncode == 1
+    assert "--model-name sample train" in missing.stderr
+    assert "EVALUATION RESULTS" not in missing.stdout
+    assert "Error evaluating" not in missing.stderr
+
+    trained = run_cli(tmp_path, *model, "train", "--train-dir", "reviews")
+    assert trained.returncode == 0, trained.stderr
+    scored = run_cli(tmp_path, *model, "evaluate", "--test-dir", "reviews")
+    assert scored.returncode == 0, scored.stderr
+    assert "Total Samples: 2" in scored.stdout
+    assert "Accuracy:  100.00%" in scored.stdout
+
+    # A measured zero is a valid result when reviews were actually scored.
+    (reviews / "sample-5-good.txt").write_text("terrible disappointing", encoding="utf-8")
+    (reviews / "sample-1-bad.txt").write_text("wonderful delightful", encoding="utf-8")
+    inverted = run_cli(tmp_path, *model, "evaluate", "--test-dir", "reviews")
+    assert inverted.returncode == 0, inverted.stderr
+    assert "Accuracy:  0.00%" in inverted.stdout
+    assert "Total Samples: 2" in inverted.stdout
+
+
+def test_evaluate_rejects_empty_test_set_after_training(tmp_path):
+    train = tmp_path / "train"
+    train.mkdir()
+    (train / "a-5-good.txt").write_text("excellent", encoding="utf-8")
+    (train / "b-1-bad.txt").write_text("awful", encoding="utf-8")
+    trained = run_cli(tmp_path, "train")
+    assert trained.returncode == 0, trained.stderr
+    (tmp_path / "test").mkdir()
+    result = run_cli(tmp_path, "evaluate")
+    assert result.returncode == 1
+    assert "No labeled reviews" in result.stderr
+    assert "EVALUATION RESULTS" not in result.stdout
+
+
+def test_evaluate_requires_a_directory(tmp_path):
+    (tmp_path / "reviews.txt").write_text("excellent", encoding="utf-8")
+    for path in ("reviews.txt", "missing"):
+        result = run_cli(tmp_path, "evaluate", "--test-dir", path)
+        assert result.returncode == 1
+        assert "Test directory not found" in result.stderr
+        assert "Traceback" not in result.stderr
+        assert "EVALUATION RESULTS" not in result.stdout
