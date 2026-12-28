@@ -11,13 +11,13 @@ Classify custom text with the models written by ``scripts/run_analysis.py``.
 
 import argparse
 import os
-import pickle
 import sys
 from pathlib import Path
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from src.preprocessing import clean_text
+from src.emotion_artifacts import load_emotion_pair
 
 # Resolve from this file, not the working directory, so the script works from
 # the repo root (as the docs show) as well as from scripts/.
@@ -46,10 +46,10 @@ def load_model_and_vectorizer(models_dir=MODELS_DIR):
         print(f"❌ Missing {names} in {models_dir}! From the repository root, run 'python scripts/run_analysis.py' first.")
         sys.exit(1)
 
-    with open(model_path, 'rb') as f:
-        model = pickle.load(f)
-    with open(vectorizer_path, 'rb') as f:
-        vectorizer = pickle.load(f)
+    try:
+        model, vectorizer = load_emotion_pair(models_dir)
+    except ValueError as exc:
+        sys.exit(str(exc))
 
     print("✅ Model loaded successfully!")
     return model, vectorizer
