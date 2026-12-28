@@ -250,19 +250,27 @@ def main():
     print_section("STEP 5: Feature Engineering")
 
     print("🔧 Creating TF-IDF features from training documents...")
-    X_train, vectorizer, feature_names = create_tfidf_features(
-        train_df,
-        max_features=500,
-        ngram_range=(1, 2),
-        min_df=2
-    )
+    try:
+        X_train, vectorizer, feature_names = create_tfidf_features(
+            train_df,
+            max_features=500,
+            ngram_range=(1, 2),
+            min_df=2
+        )
+    except ValueError as exc:
+        if not str(exc).lower().startswith(("empty vocabulary", "after pruning, no terms remain")):
+            raise
+        print("No usable TF-IDF vocabulary. Provide a non-stopword term that survives "
+              "cleaning in at least two training documents.", file=sys.stderr)
+        return 1
     X_test = vectorizer.transform(test_df['cleaned_text'])
     # Keep the full holdout in the metrics, including all-zero feature rows.
     recognized = np.count_nonzero(np.diff(X_test.tocsr().indptr))
     unmatched = len(test_df) - recognized
     if unmatched:
-        print(f"{unmatched} holdout rows have no matching TF-IDF features "
-              "and remain in the evaluation.", file=sys.stderr)
+        subject = "row has" if unmatched == 1 else "rows have"
+        print(f"{unmatched} holdout {subject} no matching TF-IDF features. "
+              "All rows remain in the evaluation.", file=sys.stderr)
 
     print(f"✅ Features created!")
     print(f"   - Training feature matrix shape: {X_train.shape}")

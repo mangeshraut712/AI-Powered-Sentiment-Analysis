@@ -149,7 +149,7 @@ Run one training process at a time.
 
 ## Comparing emotion models
 
-Use at least two emotions after label consolidation, at least two rows per emotion, and enough rows for the 20% holdout to include each class. Stratification can still round rare classes down to zero. Check the per-emotion counts and holdout coverage before interpreting accuracy. The summary also counts rows with at least one term in the fitted vocabulary. Rows without matching terms still contribute to the scores.
+Use at least two emotions after label consolidation, at least two rows per emotion, and enough rows for the 20% holdout to include each class. TF-IDF needs at least one term that survives cleaning and stop word removal in two or more training documents. Stratification can still round rare classes down to zero. Check the per-emotion counts and holdout coverage before interpreting accuracy. The summary also counts rows with at least one term in the fitted vocabulary. Rows without matching terms still contribute to the scores.
 
 The training report compares holdout accuracy and identifies ties. It shows both models’ predictions for the same sample of up to five held-out rows. The CLI and Flask still use logistic regression for emotion prediction regardless of the comparison result.
 

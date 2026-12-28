@@ -215,3 +215,25 @@ def test_holdout_coverage_distinguishes_rows_without_known_terms(tmp_path):
     assert "Holdout rows with known terms: 0 of 4" in run.stdout
     assert "4 holdout rows have no matching TF-IDF features" in run.stderr
     assert len(pd.read_csv(tmp_path / "data/processed/processed_tweets.csv")) == 20
+
+
+@pytest.mark.parametrize("kind", ["empty", "stopwords", "unique"])
+def test_empty_training_vocabulary_explains_the_required_input(tmp_path, kind):
+    source = tmp_path / "input.csv"
+    texts = {
+        "empty": [""] * 20,
+        "stopwords": ["the and"] * 20,
+        "unique": [f"unique{i}" for i in range(20)],
+    }[kind]
+    pd.DataFrame({"sentiment": ["happiness", "sadness"] * 10, "content": texts}).to_csv(
+        source, index=False
+    )
+    run = subprocess.run(
+        [sys.executable, ROOT / "scripts/run_analysis.py", "--data-path", source],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert run.returncode == 1
+    assert "at least two training documents" in run.stderr
+    assert "Traceback" not in run.stderr
+    assert "STEP 6" not in run.stdout
+    assert not (tmp_path / "results").exists()
