@@ -74,6 +74,8 @@ def clean_text(text, remove_urls=True, remove_handles=True, remove_punctuation=T
     
     # Remove punctuation
     if remove_punctuation:
+        # Treat typographic contractions like their ASCII equivalents.
+        text = re.sub(r"(?<=\w)[’‘](?=\w)", "'", text)
         text = _separate_words(text)
         text = nfx.remove_punctuations(text)
     

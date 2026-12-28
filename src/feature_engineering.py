@@ -7,9 +7,13 @@ This module provides functions for extracting features from text data.
 
 import pandas as pd
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer, CountVectorizer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer, CountVectorizer
 from collections import Counter
 import re
+
+
+# Removing these cues can make opposite reviews identical after cleaning.
+_NEGATIONS = {"cant", "cannot", "no", "not", "nor", "never", "neither", "without"}
 
 
 def extract_keywords(df, text_column='cleaned_text', sentiment_column='sentiment', 
@@ -91,7 +95,7 @@ def create_tfidf_features(df, text_column='cleaned_text', max_features=1000,
         max_features=max_features,
         ngram_range=ngram_range,
         min_df=min_df,
-        stop_words='english'
+        stop_words=sorted(ENGLISH_STOP_WORDS - _NEGATIONS)
     )
     
     feature_matrix = vectorizer.fit_transform(df[text_column])
@@ -127,7 +131,7 @@ def create_count_features(df, text_column='cleaned_text', max_features=1000,
         max_features=max_features,
         ngram_range=ngram_range,
         min_df=min_df,
-        stop_words='english'
+        stop_words=sorted(ENGLISH_STOP_WORDS - _NEGATIONS)
     )
     
     feature_matrix = vectorizer.fit_transform(df[text_column])
