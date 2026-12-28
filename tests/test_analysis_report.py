@@ -162,3 +162,56 @@ def test_report_names_the_only_holdout_leader(tmp_path, monkeypatch, capsys, win
     assert report.count(f"Highest holdout accuracy: 100.00% ({winner})") == 2
     assert report.count("❌") == 2
     assert report.count("✅", report.index("Sample Predictions"), report.index("STEP 9")) == 6
+
+
+def run_custom_labels(tmp_path, labels):
+    source = tmp_path / "imbalanced.csv"
+    rows = [(label, "bright joy" if label == "happiness" else "lonely rain") for label in labels]
+    pd.DataFrame(rows, columns=["sentiment", "content"]).to_csv(source, index=False)
+    return subprocess.run(
+        [sys.executable, ROOT / "scripts/run_analysis.py", "--data-path", source],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+
+
+def test_report_discloses_emotions_missing_from_holdout(tmp_path):
+    run = run_custom_labels(tmp_path, ["happiness"] * 18 + ["sadness"] * 2)
+    assert run.returncode == 0, run.stderr
+    assert "sadness: 2 training, 0 holdout" in run.stdout
+    assert "Holdout coverage: 1 of 2 emotions" in run.stdout.split("Summary:")[-1]
+    assert "No holdout examples for: sadness" in run.stderr
+
+
+@pytest.mark.parametrize("labels, message", [
+    (["happiness", "fun"] * 10, "at least two emotions after consolidation"),
+    (["unknown"] * 10, "at least two emotions after consolidation"),
+    (["happiness"] * 19 + ["sadness"], "at least two rows per emotion"),
+    (["happiness", "sadness", "worry"] * 2, "holdout has 2 rows for 3 emotions"),
+])
+def test_invalid_consolidated_split_explains_how_to_fix_it(tmp_path, labels, message):
+    run = run_custom_labels(tmp_path, labels)
+    assert run.returncode == 1
+    assert message in run.stderr
+    assert "Traceback" not in run.stderr
+    assert "STEP 6" not in run.stdout
+    assert not (tmp_path / "results").exists()
+
+
+def test_holdout_coverage_distinguishes_rows_without_known_terms(tmp_path):
+    from sklearn.model_selection import train_test_split
+
+    labels = ["happiness", "sadness"] * 10
+    _, holdout = train_test_split(range(20), test_size=0.2, random_state=42, stratify=labels)
+    source = tmp_path / "novel.csv"
+    rows = [(label, "unseen vocabulary" if i in holdout else "common words")
+            for i, label in enumerate(labels)]
+    pd.DataFrame(rows, columns=["sentiment", "content"]).to_csv(source, index=False)
+    run = subprocess.run(
+        [sys.executable, ROOT / "scripts/run_analysis.py", "--data-path", source],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert run.returncode == 0, run.stderr
+    assert "Holdout coverage: 2 of 2 emotions" in run.stdout
+    assert "Holdout rows with known terms: 0 of 4" in run.stdout
+    assert "4 holdout rows have no matching TF-IDF features" in run.stderr
+    assert len(pd.read_csv(tmp_path / "data/processed/processed_tweets.csv")) == 20

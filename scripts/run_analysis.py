@@ -9,6 +9,7 @@ features of the DSCI-521 project.
 
 import sys
 import argparse
+from math import ceil
 import os
 import shutil
 from tempfile import mkdtemp
@@ -51,6 +52,7 @@ def print_section(title):
     print(f"  {title}")
     print("="*70)
 
+HOLDOUT_FRACTION = 0.2
 OUTPUT_DIRS = ("data/processed", "results/models", "results/metrics")
 
 
@@ -133,6 +135,11 @@ def main():
     df = load_dataset(filepath=data_path, verbose=False)
     print(f"✅ Dataset loaded: {df.shape[0]} tweets, {df.shape[1]} columns")
     
+    missing_columns = {"sentiment", "content"}.difference(df.columns)
+    if missing_columns:
+        print("Missing CSV columns: " + ", ".join(sorted(missing_columns)), file=sys.stderr)
+        return 1
+
     # Show basic info
     info = get_dataset_info(df)
     print(f"\n📊 Dataset Statistics:")
@@ -144,7 +151,7 @@ def main():
     print(f"\n🎭 Emotion Distribution:")
     for emotion, count in sorted(info['sentiment_counts'].items(), 
                                  key=lambda x: x[1], reverse=True):
-        print(f"   - {emotion:15s}: {count:5,} tweets")
+        print(f"   - {str(emotion):15s}: {count:5,} tweets")
     
     # ========================================================================
     # STEP 2: Preprocess Data
@@ -166,6 +173,20 @@ def main():
     print(f"   - Consolidated emotions: {df_clean['sentiment'].nunique()}")
     print(f"   - Tweets after filtering: {len(df_clean):,}")
     
+    counts = df_clean["sentiment"].value_counts().sort_index()
+    if len(counts) < 2:
+        print("Provide at least two emotions after consolidation. Check the sentiment labels.", file=sys.stderr)
+        return 1
+    rare = counts[counts < 2].index
+    if len(rare):
+        print("Provide at least two rows per emotion. Add examples for: " + ", ".join(rare), file=sys.stderr)
+        return 1
+    holdout_size = ceil(len(df_clean) * HOLDOUT_FRACTION)
+    if holdout_size < len(counts):
+        print(f"The holdout has {holdout_size} rows for {len(counts)} emotions. "
+              "Add more labeled rows before training.", file=sys.stderr)
+        return 1
+
     # Show sample cleaned text
     print(f"\n📝 Sample Cleaned Text:")
     sample_idx = df_clean.sample(min(3, len(df_clean)), random_state=42).index
@@ -209,11 +230,19 @@ def main():
 
     # Split documents before fitting vocabulary or inverse document frequencies.
     train_df, test_df, y_train, y_test = train_test_split_data(
-        df_clean, df_clean['sentiment'], test_size=0.2, random_state=42
+        df_clean, df_clean['sentiment'], test_size=HOLDOUT_FRACTION, random_state=42
     )
     print(f"✅ Data split complete!")
     print(f"   - Training set: {len(train_df):,} samples ({len(train_df)/len(df_clean)*100:.1f}%)")
     print(f"   - Test set:     {len(test_df):,} samples ({len(test_df)/len(df_clean)*100:.1f}%)")
+
+    # Stratification is approximate. Rare emotions can round down to zero.
+    held_out = y_test.value_counts().reindex(counts.index, fill_value=0)
+    for label, total in counts.items():
+        print(f"   - {label}: {total - held_out[label]} training, {held_out[label]} holdout")
+    missing = held_out[held_out == 0].index
+    if len(missing):
+        print("No holdout examples for: " + ", ".join(missing), file=sys.stderr)
 
     # ========================================================================
     # STEP 5: Feature Engineering
@@ -228,6 +257,12 @@ def main():
         min_df=2
     )
     X_test = vectorizer.transform(test_df['cleaned_text'])
+    # Keep the full holdout in the metrics, including all-zero feature rows.
+    recognized = np.count_nonzero(np.diff(X_test.tocsr().indptr))
+    unmatched = len(test_df) - recognized
+    if unmatched:
+        print(f"{unmatched} holdout rows have no matching TF-IDF features "
+              "and remain in the evaluation.", file=sys.stderr)
 
     print(f"✅ Features created!")
     print(f"   - Training feature matrix shape: {X_train.shape}")
@@ -345,6 +380,8 @@ def main():
    - Emotions: {df_clean['sentiment'].nunique()} categories
    - Features: {X_train.shape[1]:,} TF-IDF features
    - Models trained: 2 (Logistic Regression, Naive Bayes)
+   - Holdout coverage: {len(counts) - len(missing)} of {len(counts)} emotions
+   - Holdout rows with known terms: {recognized} of {len(test_df)}
    - Highest holdout accuracy: {best_accuracy:.2%} ({outcome})
    
 📁 Outputs saved to:
