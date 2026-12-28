@@ -13,6 +13,7 @@ from wordcloud import WordCloud
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 from sklearn.utils.multiclass import unique_labels
 from pathlib import Path
+from collections.abc import Mapping
 
 
 # Set default style
@@ -195,11 +196,21 @@ def plot_model_comparison(results_dict, save_path=None):
     Parameters:
     -----------
     results_dict : dict
-        Dictionary with model names as keys and metrics as values
+        Output of compare_models, or model names mapped directly to scores.
     save_path : str or Path, optional
         Path to save the figure
     """
-    df_results = pd.DataFrame(results_dict).T
+    # compare_models includes the fitted estimator alongside each score map.
+    # Keep direct score dictionaries and metric-by-model tables working too.
+    if isinstance(results_dict, Mapping):
+        results_dict = {
+            name: row["metrics"] if isinstance(row, Mapping) and isinstance(row.get("metrics"), Mapping) else row
+            for name, row in results_dict.items()
+        }
+    df_results = pd.DataFrame(results_dict).T.apply(pd.to_numeric).astype(float)
+    scores = df_results.to_numpy()
+    if not np.isfinite(scores).any() or np.isinf(scores).any():
+        raise ValueError("Provide at least one finite score and omit infinite values.")
     
     fig, axes = plt.subplots(1, 2, figsize=(15, 5))
     
@@ -215,6 +226,16 @@ def plot_model_comparison(results_dict, save_path=None):
     # Heatmap
     sns.heatmap(df_results, annot=True, fmt='.3f', cmap='YlGnBu', 
                 ax=axes[1], cbar_kws={'label': 'Score'})
+    axes[1].grid(False)
+    # Pandas draws absent values as zero-height bars, hiding the distinction
+    # between an unreported metric and a measured zero.
+    for row, column in np.argwhere(np.isnan(scores)):
+        bar = axes[0].containers[column][row]
+        bar.set_visible(False)
+        center = bar.get_x() + bar.get_width() / 2
+        axes[0].annotate("N/A", (center, 0), xytext=(0, 3), textcoords="offset points",
+                         ha="center", va="bottom", fontsize=9)
+        axes[1].text(column + 0.5, row + 0.5, "N/A", ha="center", va="center")
     axes[1].set_title('Model Metrics Heatmap', fontsize=14, fontweight='bold')
     axes[1].set_xlabel('Metric', fontsize=12)
     axes[1].set_ylabel('Model', fontsize=12)

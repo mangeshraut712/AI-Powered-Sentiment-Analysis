@@ -147,6 +147,18 @@ Run one training process at a time.
 
 ---
 
+## Comparing emotion models
+
+Pass the results of `compare_models` directly to the chart. Both panels use each fitted classifier’s evaluation scores. You can also pass a dictionary mapping model names to numeric score dictionaries. Missing scores appear as `N/A` in both panels. A measured zero remains zero.
+
+```python
+from src.models import compare_models
+from src.visualization import plot_model_comparison
+
+results = compare_models(X_train, X_test, y_train, y_test)
+plot_model_comparison(results, save_path="comparison.png")
+```
+
 ## What it is
 
 A unified NLP stack from a DSCI-521 project: movie-review-style **binary Naive Bayes** plus tweet **7-class logistic regression** (TF-IDF), with a Next.js 16 / Tailwind / Recharts UI.
