@@ -92,3 +92,27 @@ def assert_comparison(expected):
     for column, container in zip(expected.columns, bars.containers):
         np.testing.assert_allclose([bar.get_height() for bar in container], expected[column])
     np.testing.assert_allclose(heatmap.collections[0].get_array().reshape(expected.shape), expected)
+
+
+@pytest.mark.parametrize("missing_values", [{}, {"recall": pd.NA}, {"recall": None}])
+def test_missing_score_is_distinct_from_zero_in_both_panels(missing_values):
+    plots.plot_model_comparison({
+        "first": {"precision": 0.8, "recall": 0},
+        "second": {"precision": 0.7, **missing_values},
+    })
+    bars, heatmap = plots.plt.gcf().axes[:2]
+    zero, missing = bars.containers[1]
+    assert zero.get_visible() and zero.get_height() == 0
+    assert not missing.get_visible()
+    assert [text.get_text() for text in bars.texts] == ["N/A"]
+    assert bars.texts[0].xy[0] == pytest.approx(missing.get_x() + missing.get_width() / 2)
+    labels = {text.get_position(): text.get_text() for text in heatmap.texts}
+    assert labels[1.5, 0.5] == "0.000"
+    assert labels[1.5, 1.5] == "N/A"
+
+
+@pytest.mark.parametrize("results", [{}, {"a": {"accuracy": np.nan}}, {"a": {"accuracy": np.inf}}])
+def test_unusable_comparison_fails_before_opening_a_figure(results):
+    with pytest.raises(ValueError, match="finite"):
+        plots.plot_model_comparison(results)
+    assert not plots.plt.get_fignums()

@@ -149,7 +149,7 @@ Run one training process at a time.
 
 ## Comparing emotion models
 
-Pass the results of `compare_models` directly to the chart. Both panels use each fitted classifier’s evaluation scores. You can also pass a dictionary mapping model names to numeric score dictionaries.
+Pass the results of `compare_models` directly to the chart. Both panels use each fitted classifier’s evaluation scores. You can also pass a dictionary mapping model names to numeric score dictionaries. Missing scores appear as `N/A` in both panels. A measured zero remains zero.
 
 ```python
 from src.models import compare_models
