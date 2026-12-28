@@ -63,6 +63,8 @@ A fresh checkout can serve `/health` with both model flags set to `false`. Prepa
 - **Binary sentiment** — Prepare labeled files as described in the [CLI instructions](#cli), then run `python cli.py train --train-dir ./train`.
 - **Emotion** — Follow the [dataset guide](data/README.md), place `tweet_emotions.csv` in `data/raw/`, and run `python scripts/run_analysis.py` from the repository root.
 
+For a custom emotion dataset, run `python scripts/run_analysis.py --data-path sample.csv --output-dir run`. The report shows the rows retained after label filtering. In `run/data/processed/processed_tweets.csv`, lengths use cleaned text while punctuation and capitalization use the original text. The report lists the model and metrics directories for that run.
+
 Restart Flask after training. Check `binary_loaded` and `emotion_loaded` at `/health` before relying on inference.
 
 ```bash
@@ -103,6 +105,15 @@ python cli.py emotion --text "I am feeling wonderful today!"
 python cli.py stats --top-n 15
 python demo.py
 ```
+
+Run `python cli.py evaluate --test-dir ./test` on separate labeled reviews
+using the same filename format. If you trained a named model, pass the same
+`--model-name` before `evaluate`. A missing model, missing test directory
+or zero evaluated reviews produces exit status 1 without a metrics report.
+
+The `classify` and `emotion` commands exit with status 1 and report
+`No text provided` for empty or whitespace-only input. This also applies to
+files passed to `classify --file`.
 
 Emotion detection needs artifacts from `python scripts/run_analysis.py` (`results/models/`).
 

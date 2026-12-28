@@ -147,12 +147,13 @@ const NEGATIVE_WORDS = [
 ];
 
 function tokenize(text: string): string {
-  const words = text
+  // Keep sentence terminators as tokens so joining words cannot invent a phrase.
+  const tokens = text
     .normalize("NFC")
     .toLowerCase()
     .replace(/[‘’]/g, "'")
-    .match(/[\p{L}\p{M}\p{N}]+(?:'[\p{L}\p{M}\p{N}]+)*/gu);
-  return ` ${words?.join(" ") ?? ""} `;
+    .match(/[\p{L}\p{M}\p{N}]+(?:'[\p{L}\p{M}\p{N}]+)*|[\p{Sentence_Terminal}…]/gu);
+  return ` ${tokens?.join(" ") ?? ""} `;
 }
 
 function findMatches(haystack: string, terms: string[]): string[] {

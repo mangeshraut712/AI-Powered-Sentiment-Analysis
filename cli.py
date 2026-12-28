@@ -4,6 +4,7 @@ Provides easy-to-use commands for training, testing, and analyzing text
 """
 
 import argparse
+import shlex
 import sys
 import os
 from pathlib import Path
@@ -64,11 +65,21 @@ def evaluate_model(args):
     
     test_dir = args.test_dir or "./test"
     
-    if not os.path.exists(test_dir):
+    if not os.path.isdir(test_dir):
         logger.error(f"Test directory not found: {test_dir}")
         return 1
     
+    if classifier.total_words == 0:
+        logger.error(
+            "No trained binary model. Run 'python cli.py %s train --train-dir ./train' first.",
+            shlex.quote(f"--model-name={args.model_name}"),
+        )
+        return 1
+
     metrics = classifier.evaluate(test_dir)
+    if metrics['total_samples'] == 0:
+        logger.error("No labeled reviews could be evaluated in %s. Use filenames like review-5-good.txt.", test_dir)
+        return 1
     
     print("\n" + "="*50)
     print("EVALUATION RESULTS")
@@ -107,7 +118,7 @@ def classify_text(args):
         # Use provided text
         text = args.text
     
-    if not text:
+    if not text or not text.strip():
         logger.error("No text provided")
         return 1
     
@@ -161,7 +172,7 @@ def show_stats(args):
 def predict_emotion(args):
     """Predict emotion (7-class) using the complex pipeline"""
     text = args.text
-    if not text:
+    if not text or not text.strip():
         logger.error("No text provided")
         return 1
 
