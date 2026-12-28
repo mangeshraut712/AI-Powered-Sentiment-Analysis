@@ -36,6 +36,10 @@ def request_entity_too_large(error):
     return json_error('Request body exceeds maximum size of 128 KiB', 413)
 
 
+def binary_ready():
+    return binary_clf is not None and binary_clf.total_words > 0
+
+
 def load_models():
     global binary_clf, emotion_model, emotion_vectorizer
     
@@ -44,7 +48,10 @@ def load_models():
     # 1. Binary Sentiment
     try:
         binary_clf = BinaryClassifier()
-        print("✅ Binary Sentiment Model Loaded")
+        if binary_ready():
+            print("✅ Binary Sentiment Model Loaded")
+        else:
+            print("Binary sentiment unavailable. Train or restore the binary model.")
     except Exception as e:
         print(f"❌ Binary Model Error: {e}")
 
@@ -59,14 +66,14 @@ load_models()
 
 @app.route('/health', methods=['GET'])
 def health():
-    return jsonify({"status": "healthy", "binary_loaded": binary_clf is not None and binary_clf.total_words > 0, "emotion_loaded": emotion_model is not None})
+    return jsonify({"status": "healthy", "binary_loaded": binary_ready(), "emotion_loaded": emotion_model is not None})
 
 @app.route('/api/stats', methods=['GET'])
 def stats():
     stats_data = {}
     
     # Binary Stats
-    if binary_clf and binary_clf.total_words > 0:
+    if binary_ready():
         stats_data['binary'] = {
             'positive_docs': binary_clf.num_positive_docs,
             'negative_docs': binary_clf.num_negative_docs,
@@ -109,18 +116,14 @@ def analyze():
     results = {}
     
     # Binary Analysis
-    if binary_clf:
+    results['sentiment'] = "Error"
+    results['sentiment_confidence'] = 0.0
+    if binary_ready():
         try:
             sentiment, conf = binary_clf.classify(text)
-            results['sentiment'] = sentiment.title() # "Positive" or "Negative"
-            results['sentiment_confidence'] = float(conf)
+            results['sentiment'], results['sentiment_confidence'] = sentiment.title(), float(conf)
         except Exception as e:
             print(f"Binary Error: {e}")
-            results['sentiment'] = "Neutral"
-            results['sentiment_confidence'] = 0.0
-    else:
-        results['sentiment'] = "Error"
-        results['sentiment_confidence'] = 0.0
 
     # Emotion Analysis
     if emotion_model and emotion_vectorizer:

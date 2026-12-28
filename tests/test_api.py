@@ -12,6 +12,7 @@ class StubBinaryClassifier:
     """Avoid loading a trained model while exercising the Flask route."""
 
     def __init__(self):
+        self.total_words = 2
         self.classify_calls = []
 
     def classify(self, text):
@@ -201,4 +202,44 @@ def test_health_and_analysis_preserve_unavailable_model_fallback(api_module, cli
         "sentiment_confidence": 0.0,
         "emotion": "System Not Ready",
         "emotion_confidence": 0.0,
+    }
+
+
+def test_binary_readiness_before_and_after_training(api_module, client, tmp_path, monkeypatch):
+    from src.models.binary import SentimentClassifier
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(api_module, "BinaryClassifier", SentimentClassifier)
+    api_module.load_models()
+    assert client.get("/health").get_json()["binary_loaded"] is False
+    assert "binary" not in client.get("/api/stats").get_json()
+    missing = client.post("/api/analyze", json={"text": "wonderful"}).get_json()
+    assert missing["sentiment"] == "Error"
+    assert missing["sentiment_confidence"] == 0.0
+
+    train = tmp_path / "train"
+    train.mkdir()
+    (train / "r-5-good.txt").write_text("wonderful", encoding="utf-8")
+    (train / "r-1-bad.txt").write_text("terrible", encoding="utf-8")
+    SentimentClassifier(load_existing=False).train(train)
+    api_module.load_models()
+    assert client.get("/health").get_json()["binary_loaded"] is True
+    assert client.get("/api/stats").get_json()["binary"]["positive_docs"] == 1
+    ready = client.post("/api/analyze", json={"text": "wonderful"}).get_json()
+    assert ready["sentiment"] == "Positive"
+    assert ready["sentiment_confidence"] == pytest.approx(2 / 3)
+
+
+def test_binary_prediction_error_keeps_emotion_result(api_module, client):
+    from unittest.mock import Mock
+
+    api_module.binary_clf.classify = Mock(side_effect=ValueError("prediction failed"))
+    api_module.emotion_vectorizer = Mock()
+    api_module.emotion_model = Mock()
+    api_module.emotion_model.predict.return_value = ["joy"]
+    api_module.emotion_model.predict_proba.return_value = [[0.8, 0.2]]
+    response = client.post("/api/analyze", json={"text": "wonderful"})
+    assert response.get_json() == {
+        "sentiment": "Error", "sentiment_confidence": 0.0,
+        "emotion": "joy", "emotion_confidence": 0.8,
     }

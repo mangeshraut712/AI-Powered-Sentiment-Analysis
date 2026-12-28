@@ -86,6 +86,9 @@ counts and split membership before interpreting the mean accuracy.
 In Python, `EmotionClassifier.load_model` rejects unfitted estimators without replacing the current classifier. Refitting a loaded classifier clears its previous pairing on success. Run the analysis pipeline to export a new matched model and vectorizer together.
 
 Restart Flask after training. Check `binary_loaded` and `emotion_loaded` at `/health` before relying on inference.
+If binary sentiment is unavailable or prediction fails, `/api/analyze`
+returns `"Error"` with zero sentiment confidence. An available emotion
+prediction still appears in the same response.
 
 ```bash
 python src/app.py
