@@ -226,15 +226,16 @@ class SentimentClassifier:
             Path to the saved model
         """
         with open(filepath, 'rb') as f:
-            self.model = pickle.load(f)
-        # The saved file contains the estimator, independent of constructor defaults.
-        if isinstance(self.model, MultinomialNB):
-            self.model_type = "naive_bayes"
-        elif isinstance(self.model, LogisticRegression):
-            self.model_type = "logistic_regression"
+            candidate = pickle.load(f)
+        if isinstance(candidate, MultinomialNB):
+            model_type = "naive_bayes"
+        elif isinstance(candidate, LogisticRegression):
+            model_type = "logistic_regression"
         else:
-            self.model_type = type(self.model).__name__
-        
+            raise ValueError(f"Unsupported model type: {type(candidate).__name__}")
+
+        self.model = candidate
+        self.model_type = model_type
         self.is_fitted = True
         print(f"Model loaded from: {filepath}")
 
