@@ -184,9 +184,12 @@ class SentimentClassifier:
         Returns:
         --------
         dict
-            Cross-validation scores
+            Scores, mean and standard deviation for all folds.
+            Fit and scoring errors propagate without a partial report.
         """
-        scores = cross_val_score(self.model, X, y, cv=cv, scoring='accuracy')
+        scores = cross_val_score(
+            self.model, X, y, cv=cv, scoring='accuracy', error_score='raise'
+        )
         
         results = {
             'scores': scores,
