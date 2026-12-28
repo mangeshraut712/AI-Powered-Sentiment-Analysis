@@ -123,6 +123,11 @@ python cli.py stats --top-n 15
 python demo.py
 ```
 
+Keep the positive and negative files in `data/pickles` together. New saves
+record a shared identifier and the class in each file. If the pair is mixed
+or reversed, restore both files from the same save or retrain. Older pairs
+without identifiers still load, but their origin cannot be checked.
+
 Run `python cli.py evaluate --test-dir ./test` on separate labeled reviews
 using the same filename format. If you trained a named model, pass the same
 `--model-name` before `evaluate`. A missing model, missing test directory

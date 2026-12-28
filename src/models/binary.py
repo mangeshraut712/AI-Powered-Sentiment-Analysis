@@ -12,6 +12,7 @@ import math
 import os
 import pickle
 import shutil
+from uuid import uuid4
 from pathlib import Path
 from tempfile import mkdtemp
 import re
@@ -93,6 +94,17 @@ class SentimentClassifier:
                 with open(neg_path, 'rb') as f:
                     negative = pickle.load(f)
 
+                # Legacy pairs have neither field. Validate new pairs before
+                # changing any state, even if their tokenizer settings agree.
+                if any(key in part for part in (positive, negative)
+                       for key in ("snapshot_id", "sentiment")):
+                    snapshot = positive.get("snapshot_id")
+                    if (not isinstance(snapshot, str) or not snapshot
+                            or snapshot != negative.get("snapshot_id")
+                            or positive.get("sentiment") != "positive"
+                            or negative.get("sentiment") != "negative"):
+                        raise ValueError("Restore both class files from the same training run")
+
                 tokenizer = positive.get("tokenizer")
                 if tokenizer != negative.get("tokenizer"):
                     raise ValueError("Saved tokenizer settings differ between classes")
@@ -135,12 +147,16 @@ class SentimentClassifier:
                 "remove_stop_words": self.remove_stop_words,
                 "min_word_length": self.min_word_length,
             }
+            snapshot = uuid4().hex
             for label, words, count in (
                 ("positive", positive_words, positive_docs),
                 ("negative", negative_words, negative_docs),
             ):
                 with (staged / label).open("wb") as stream:
-                    pickle.dump({"words": words, "num_docs": count, "tokenizer": tokenizer}, stream)
+                    pickle.dump({
+                        "words": words, "num_docs": count, "tokenizer": tokenizer,
+                        "snapshot_id": snapshot, "sentiment": label,
+                    }, stream)
 
             backup = staged / "previous"
             if positive.exists():

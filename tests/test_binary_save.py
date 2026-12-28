@@ -99,6 +99,9 @@ def test_failed_rollback_keeps_previous_counts_for_recovery(tmp_path, monkeypatc
     assert str(backups[0]) in str(failure.value)
     assert (backups[0].read_bytes(), negative.read_bytes()) == previous
     assert model.num_positive_docs == model.num_negative_docs == 1
+    assert BinaryClassifier().total_words == 0
+    assert not model._load_model()
+    assert model.num_positive_docs == model.num_negative_docs == 1
     replace(backups[0], positive)
     restored = BinaryClassifier()
     assert restored.num_positive_docs == restored.num_negative_docs == 1
@@ -118,6 +121,8 @@ def test_tokenizer_roundtrip_and_legacy_counts(tmp_path, monkeypatch):
     for path in (tmp_path / "data/pickles").glob("*.pkl"):
         counts = pickle.loads(path.read_bytes())
         counts.pop("tokenizer", None)
+        counts.pop("snapshot_id")
+        counts.pop("sentiment")
         path.write_bytes(pickle.dumps(counts))
     legacy = BinaryClassifier(min_word_length=3, remove_stop_words=False)
     assert legacy.tokenize("A big win") == ["big", "win", "big_win"]
@@ -175,3 +180,37 @@ def test_failed_reload_preserves_existing_model(tmp_path, monkeypatch, damage):
 
     assert model._load_model() is False
     assert vars(model) == before
+
+
+@pytest.mark.parametrize("mix", ["older", "swapped", "duplicate", "legacy"])
+def test_wrong_class_files_cannot_replace_a_working_model(tmp_path, monkeypatch, mix):
+    import pickle
+
+    monkeypatch.chdir(tmp_path)
+    folder = training_data(tmp_path)
+    model = BinaryClassifier(load_existing=False)
+    model.train(folder)
+    positive = Path(model._get_model_path("positive"))
+    negative = Path(model._get_model_path("negative"))
+    old = negative.read_bytes()
+    (folder / "review-1-bad.txt").write_text("terrible", encoding="utf-8")
+    model = BinaryClassifier(load_existing=False)
+    model.train(folder)
+    before = vars(model).copy()
+    if mix == "older":
+        negative.write_bytes(old)
+    elif mix == "swapped":
+        first = positive.read_bytes()
+        positive.write_bytes(negative.read_bytes())
+        negative.write_bytes(first)
+    elif mix == "duplicate":
+        negative.write_bytes(positive.read_bytes())
+    else:
+        data = pickle.loads(old)
+        negative.write_bytes(pickle.dumps({
+            key: data[key] for key in ("words", "num_docs", "tokenizer")
+        }))
+
+    assert model._load_model() is False
+    assert vars(model) == before
+    assert BinaryClassifier().total_words == 0
