@@ -9,6 +9,9 @@ features of the DSCI-521 project.
 
 import sys
 import argparse
+import os
+import shutil
+from tempfile import mkdtemp
 from uuid import uuid4
 import warnings
 warnings.filterwarnings('ignore')
@@ -57,6 +60,48 @@ def ensure_output_dirs(base=Path(".")):
         (Path(base) / rel).mkdir(parents=True, exist_ok=True)
 
 
+def save_outputs(output_dir, writers):
+    """Finish all writes before publishing, and roll back failed replacements."""
+    staged = Path(mkdtemp(prefix=".analysis-", dir=output_dir))
+    keep_backup = False
+    published = []
+    try:
+        for target, write in writers.items():
+            relative = target.relative_to(output_dir)
+            pending = staged / relative
+            pending.parent.mkdir(parents=True, exist_ok=True)
+            write(pending)
+            if target.exists():
+                backup = staged / "previous" / relative
+                backup.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(target, backup)
+
+        try:
+            for target in writers:
+                os.replace(staged / target.relative_to(output_dir), target)
+                published.append(target)
+        except BaseException:
+            keep_backup = True
+            failed = []
+            for target in reversed(published):
+                relative = target.relative_to(output_dir)
+                backup = staged / "previous" / relative
+                try:
+                    if backup.exists():
+                        os.replace(backup, target)
+                    else:
+                        os.replace(target, staged / relative)
+                except OSError:
+                    failed.append(str(relative))
+            if failed:
+                raise OSError(f"Rollback failed for {failed}. Recovery files retained in {staged}")
+            keep_backup = False
+            raise
+    finally:
+        if not keep_backup:
+            shutil.rmtree(staged)
+
+
 def main():
     """Run the complete analysis pipeline."""
     
@@ -74,6 +119,17 @@ def main():
     args = parser.parse_args()
     data_path = args.data_path.resolve() if args.data_path else None
     output_dir = args.output_dir.resolve()
+    output_path = output_dir / "data/processed/processed_tweets.csv"
+    lr_model_path = output_dir / "results/models/logistic_regression_model.pkl"
+    nb_model_path = output_dir / "results/models/naive_bayes_model.pkl"
+    vectorizer_path = output_dir / "results/models/tfidf_vectorizer.pkl"
+    metrics_path = output_dir / Path('results/metrics/model_comparison.csv')
+    keywords_path = output_dir / Path('results/metrics/keywords_by_emotion.csv')
+    destinations = (output_path, lr_model_path, nb_model_path, vectorizer_path,
+                    metrics_path, keywords_path)
+    if data_path and any(data_path == path.resolve() for path in destinations):
+        raise ValueError("An export would overwrite the input CSV. Choose another --output-dir.")
+
     df = load_dataset(filepath=data_path, verbose=False)
     print(f"✅ Dataset loaded: {df.shape[0]} tweets, {df.shape[1]} columns")
     
@@ -255,49 +311,35 @@ def main():
     print_section("STEP 9: Saving Results")
     ensure_output_dirs(output_dir)
     
-    # Save processed data
-    output_path = output_dir / Path('data/processed/processed_tweets.csv')
-    df_clean.to_csv(output_path, index=False)
-    print(f"✅ Processed data saved to: {output_path}")
-    
     # Equal feature counts do not imply the same word-to-column mapping.
     run_id = uuid4().hex
     vectorizer.emotion_run_id_ = run_id
     lr_classifier.model.emotion_run_id_ = run_id
     nb_classifier.model.emotion_run_id_ = run_id
 
-    # Save models
-    lr_model_path = output_dir / Path('results/models/logistic_regression_model.pkl')
-    lr_classifier.save_model(lr_model_path)
-    print(f"✅ Logistic Regression model saved to: {lr_model_path}")
-    
-    nb_model_path = output_dir / Path('results/models/naive_bayes_model.pkl')
-    nb_classifier.save_model(nb_model_path)
-    print(f"✅ Naive Bayes model saved to: {nb_model_path}")
-    
-    # Save vectorizer
-    vectorizer_path = output_dir / Path('results/models/tfidf_vectorizer.pkl')
-    with open(vectorizer_path, 'wb') as f:
-        pickle.dump(vectorizer, f)
-    print(f"✅ TF-IDF Vectorizer saved to: {vectorizer_path}")
-    
+    def save_pickle(obj, path):
+        with path.open("wb") as stream:
+            pickle.dump(obj, stream)
+
     # Save metrics
     metrics_df = pd.DataFrame({
         'Logistic Regression': lr_metrics,
         'Naive Bayes': nb_metrics
     })
-    metrics_path = output_dir / Path('results/metrics/model_comparison.csv')
-    metrics_df.to_csv(metrics_path)
-    print(f"✅ Metrics saved to: {metrics_path}")
-    
+
     # Save keywords
     keywords_df = pd.DataFrame([
         {'emotion': emotion, 'keywords': ', '.join(words)}
         for emotion, words in keywords.items()
     ])
-    keywords_path = output_dir / Path('results/metrics/keywords_by_emotion.csv')
-    keywords_df.to_csv(keywords_path, index=False)
-    print(f"✅ Keywords saved to: {keywords_path}")
+    save_outputs(output_dir, {
+        output_path: lambda path: df_clean.to_csv(path, index=False),
+        lr_model_path: lambda path: save_pickle(lr_classifier.model, path),
+        nb_model_path: lambda path: save_pickle(nb_classifier.model, path),
+        vectorizer_path: lambda path: save_pickle(vectorizer, path),
+        metrics_path: metrics_df.to_csv,
+        keywords_path: lambda path: keywords_df.to_csv(path, index=False),
+    })
     
     # ========================================================================
     # SUMMARY

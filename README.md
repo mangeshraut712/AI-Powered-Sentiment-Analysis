@@ -74,6 +74,8 @@ python scripts/predict.py --models-dir run/results/models --demo
 
 Omit `--demo` for interactive input. The CLI reports the number of classes in the fitted model. These options apply only to the command you run.
 
+Choose an output directory where none of the generated files would overwrite the input CSV. Training stages the processed CSV, three model files and two metrics files before replacing the previous outputs. Allow space for the new files and a backup, and run one writer per output directory. If a replacement fails, training attempts to restore the previous files. If recovery also fails, the error identifies the retained backup directory. An abrupt process termination or power loss can still interrupt the sequence of replacements.
+
 New emotion exports include a shared training-run ID. Copy the classifier and vectorizer together. Mixing runs can assign words to the wrong features, even when the vocabulary sizes match. Prediction tools reject mismatched IDs and feature counts. For two older files without IDs, only the feature counts can be checked.
 
 Restart Flask after training. Check `binary_loaded` and `emotion_loaded` at `/health` before relying on inference.
