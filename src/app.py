@@ -4,7 +4,6 @@ from werkzeug.exceptions import RequestEntityTooLarge
 import sys
 import os
 from pathlib import Path
-import pickle
 import numpy as np
 
 # Add project root to path
@@ -12,6 +11,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from src.models import BinaryClassifier
 from src.preprocessing import clean_text
+from src.emotion_artifacts import load_emotion_pair
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for Next.js
@@ -50,13 +50,10 @@ def load_models():
 
     # 2. Emotion Detection
     try:
-        with open('results/models/tfidf_vectorizer.pkl', 'rb') as f:
-            emotion_vectorizer = pickle.load(f)
-        with open('results/models/logistic_regression_model.pkl', 'rb') as f:
-            emotion_model = pickle.load(f)
+        emotion_model, emotion_vectorizer = load_emotion_pair("results/models")
         print("✅ Emotion Detection Model Loaded")
     except Exception as e:
-        print(f"⚠️  Emotion Model not found ({e}). Ensure scripts/run_analysis.py has been run.")
+        print(f"⚠️  Could not load emotion model ({e}). Ensure scripts/run_analysis.py has been run.")
 
 load_models()
 

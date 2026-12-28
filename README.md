@@ -74,6 +74,8 @@ python scripts/predict.py --models-dir run/results/models --demo
 
 Omit `--demo` for interactive input. The CLI reports the number of classes in the fitted model. These options apply only to the command you run.
 
+New emotion exports include a shared training-run ID. Copy the classifier and vectorizer together. Mixing runs can assign words to the wrong features, even when the vocabulary sizes match. Prediction tools reject mismatched IDs and feature counts. For two older files without IDs, only the feature counts can be checked.
+
 Restart Flask after training. Check `binary_loaded` and `emotion_loaded` at `/health` before relying on inference.
 
 ```bash

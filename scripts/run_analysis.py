@@ -9,6 +9,7 @@ features of the DSCI-521 project.
 
 import sys
 import argparse
+from uuid import uuid4
 import warnings
 warnings.filterwarnings('ignore')
 
@@ -259,6 +260,12 @@ def main():
     df_clean.to_csv(output_path, index=False)
     print(f"✅ Processed data saved to: {output_path}")
     
+    # Equal feature counts do not imply the same word-to-column mapping.
+    run_id = uuid4().hex
+    vectorizer.emotion_run_id_ = run_id
+    lr_classifier.model.emotion_run_id_ = run_id
+    nb_classifier.model.emotion_run_id_ = run_id
+
     # Save models
     lr_model_path = output_dir / Path('results/models/logistic_regression_model.pkl')
     lr_classifier.save_model(lr_model_path)

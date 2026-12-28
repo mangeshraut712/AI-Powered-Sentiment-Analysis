@@ -186,15 +186,11 @@ def predict_emotion(args):
             logger.error(f"Models not found in {base_path}. Please run 'python scripts/run_analysis.py' first.")
             return 1
 
+        from src.emotion_artifacts import load_emotion_pair
         from src.preprocessing import clean_text
 
-        # Load artifacts
-        with open(vec_path, 'rb') as f:
-            vectorizer = pickle.load(f)
-        
-        with open(model_path, 'rb') as f:
-            model = pickle.load(f)
-            
+        model, vectorizer = load_emotion_pair(base_path)
+
         # Process
         cleaned = clean_text(text)
         features = vectorizer.transform([cleaned])
