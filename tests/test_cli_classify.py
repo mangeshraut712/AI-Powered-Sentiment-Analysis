@@ -131,3 +131,37 @@ def test_evaluation_training_hint_works_for_option_like_names(tmp_path):
         trained = run_cli(tmp_path, *command[2:])
         assert trained.returncode == 0, trained.stderr
         assert run_cli(tmp_path, *args).returncode == 0
+
+
+def test_blank_review_cannot_supply_a_missing_class(tmp_path):
+    train = tmp_path / "train"
+    train.mkdir()
+    (train / "a-5-good.txt").write_text("excellent", encoding="utf-8")
+    bad = train / "b-1-bad.txt"
+    bad.write_text(" \t\n", encoding="utf-8")
+    rejected = run_cli(tmp_path, "train")
+    assert rejected.returncode == 1, rejected.stdout
+    assert "both positive and negative" in rejected.stderr
+
+
+def test_blank_reviews_cannot_inflate_accuracy(tmp_path):
+    train = tmp_path / "train"
+    train.mkdir()
+    (train / "a-5-good.txt").write_text("excellent", encoding="utf-8")
+    (train / "b-1-bad.txt").write_text("awful", encoding="utf-8")
+    trained = run_cli(tmp_path, "train")
+    assert trained.returncode == 0, trained.stderr
+    test = tmp_path / "test"
+    test.mkdir()
+    (test / "a-1-empty.txt").write_bytes(b"")
+    (test / "b-1-space.txt").write_text("\t\n", encoding="utf-8")
+    empty = run_cli(tmp_path, "evaluate")
+    assert empty.returncode == 1, empty.stdout
+    assert "EVALUATION RESULTS" not in empty.stdout
+
+    (test / "c-5-new.txt").write_text("unseen", encoding="utf-8")
+    mixed = run_cli(tmp_path, "evaluate")
+    assert mixed.returncode == 0, mixed.stderr
+    assert "Total Samples: 1" in mixed.stdout
+    assert "Accuracy:  0.00%" in mixed.stdout
+    assert "Skipping blank review" in mixed.stderr
