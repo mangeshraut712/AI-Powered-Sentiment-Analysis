@@ -59,3 +59,36 @@ def test_confusion_axes_match_observed_or_explicit_label_order(order):
     assert [label.get_text() for label in ax.get_xticklabels()] == expected
     assert [label.get_text() for label in ax.get_yticklabels()] == expected
     assert ax.images[0].get_array()[expected.index("2"), expected.index("5")] == 1
+
+
+def test_comparison_plot_accepts_trained_models_and_exports_their_scores(tmp_path):
+    from src.models import compare_models
+
+    results = compare_models(
+        [[5, 0], [4, 1], [1, 4], [0, 5]], [[5, 0], [0, 5], [1, 4]],
+        ["joy", "joy", "sad", "sad"], ["joy", "sad", "joy"],
+    )
+    output = tmp_path / "comparison.png"
+    plots.plot_model_comparison(results, save_path=output)
+    assert output.read_bytes().startswith(b"\x89PNG")
+    expected = pd.DataFrame({name: row["metrics"] for name, row in results.items()}).T
+    assert_comparison(expected)
+    assert all("classifier" in row for row in results.values())
+
+
+def test_comparison_keeps_flat_metrics_aligned_by_name():
+    results = {"first": {"accuracy": 0.8, "recall": 0.7},
+               "second": {"recall": 0.4, "accuracy": 0.5}}
+    plots.plot_model_comparison(results)
+    assert_comparison(pd.DataFrame(results).T)
+
+
+def assert_comparison(expected):
+    bars, heatmap = plots.plt.gcf().axes[:2]
+    assert [label.get_text() for label in bars.get_xticklabels()] == list(expected.index)
+    assert [label.get_text() for label in heatmap.get_xticklabels()] == list(expected.columns)
+    assert [label.get_text() for label in heatmap.get_yticklabels()] == list(expected.index)
+    assert bars.get_legend_handles_labels()[1] == list(expected.columns)
+    for column, container in zip(expected.columns, bars.containers):
+        np.testing.assert_allclose([bar.get_height() for bar in container], expected[column])
+    np.testing.assert_allclose(heatmap.collections[0].get_array().reshape(expected.shape), expected)

@@ -13,6 +13,7 @@ from wordcloud import WordCloud
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 from sklearn.utils.multiclass import unique_labels
 from pathlib import Path
+from collections.abc import Mapping
 
 
 # Set default style
@@ -195,10 +196,17 @@ def plot_model_comparison(results_dict, save_path=None):
     Parameters:
     -----------
     results_dict : dict
-        Dictionary with model names as keys and metrics as values
+        Output of compare_models, or model names mapped directly to scores.
     save_path : str or Path, optional
         Path to save the figure
     """
+    # compare_models includes the fitted estimator alongside each score map.
+    # Keep direct score dictionaries and metric-by-model tables working too.
+    if isinstance(results_dict, Mapping):
+        results_dict = {
+            name: row["metrics"] if isinstance(row, Mapping) and isinstance(row.get("metrics"), Mapping) else row
+            for name, row in results_dict.items()
+        }
     df_results = pd.DataFrame(results_dict).T
     
     fig, axes = plt.subplots(1, 2, figsize=(15, 5))
