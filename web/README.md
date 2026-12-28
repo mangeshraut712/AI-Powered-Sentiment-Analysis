@@ -10,7 +10,7 @@ The Next.js interface opens with a sample review and an on-device result. Edit t
 
 ## Analysis sources
 
-The [demo analyzer](src/analysis/demo-analyzer.ts) matches distinct words and phrases. Its score is a heuristic based on the strongest emotion, message length and polarity counts. It can miss context, negation and sarcasm. The score is not a probability.
+The [demo analyzer](src/analysis/demo-analyzer.ts) matches distinct words and phrases. Spaces and tabs can separate words in a phrase. Sentence-ending punctuation breaks the match. Its score is a heuristic based on the strongest emotion, message length and polarity counts. It can miss context, negation and sarcasm. The score is not a probability.
 
 GitHub Pages uses this dictionary. On localhost, single-message analysis tries the Flask API at `http://localhost:5001` when you submit text. Set `NEXT_PUBLIC_API_URL` at build time to override the endpoint. If either model is unavailable, the interface labels the fallback as an on-device demo. See the [project setup guide](../README.md#how-to-run) for model prerequisites.
 
