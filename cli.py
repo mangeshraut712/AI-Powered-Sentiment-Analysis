@@ -170,7 +170,7 @@ def show_stats(args):
 
 
 def predict_emotion(args):
-    """Predict emotion (7-class) using the complex pipeline"""
+    """Predict emotion using a fitted classifier and its matching vectorizer."""
     text = args.text
     if not text or not text.strip():
         logger.error("No text provided")
@@ -178,12 +178,12 @@ def predict_emotion(args):
 
     try:
         # Paths
-        base_path = Path('results/models')
+        base_path = args.models_dir
         vec_path = base_path / 'tfidf_vectorizer.pkl'
         model_path = base_path / 'logistic_regression_model.pkl'
         
         if not vec_path.exists() or not model_path.exists():
-            logger.error("Models not found. Please run 'python scripts/run_analysis.py' first.")
+            logger.error(f"Models not found in {base_path}. Please run 'python scripts/run_analysis.py' first.")
             return 1
 
         from src.preprocessing import clean_text
@@ -205,7 +205,7 @@ def predict_emotion(args):
         confidence = max(probs)
         
         print("\n" + "="*50)
-        print("EMOTION DETECTION (7-Class)")
+        print(f"EMOTION DETECTION ({len(model.classes_)}-Class)")
         print("="*50)
         print(f"Text:       {text[:100]}")
         print(f"Cleaned:    {cleaned[:100]}")
@@ -269,7 +269,9 @@ Examples:
     stats_parser.add_argument('--top-n', type=int, default=15, help='Number of top features to show')
     
     # Emotion command (New)
-    emotion_parser = subparsers.add_parser('emotion', help='Detect specific emotion (7 classes)')
+    emotion_parser = subparsers.add_parser('emotion', help='Detect emotion using a trained model')
+    emotion_parser.add_argument('--models-dir', type=Path, default=Path('results/models'),
+                                help='Directory containing the trained emotion model and vectorizer')
     emotion_parser.add_argument('--text', required=True, help='Text to analyze')
     
     args = parser.parse_args()

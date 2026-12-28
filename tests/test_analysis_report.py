@@ -92,3 +92,36 @@ def test_numeric_looking_tweets_reach_the_training_vocabulary(tmp_path):
     rows = pd.read_csv(tmp_path / "data/processed/processed_tweets.csv", dtype=str)
     assert rows["content"].tolist() == ["00123", "00456"] * 10
     assert rows["cleaned_text"].tolist() == rows["content"].tolist()
+
+
+@pytest.mark.parametrize("tool", ["cli", "interactive", "demo"])
+def test_predict_from_custom_analysis_directory(filtered_run, tmp_path, tool):
+    _, output = filtered_run
+    args = {
+        "cli": [ROOT / "cli.py", "emotion", "--text", "bright joy"],
+        "interactive": [ROOT / "scripts/predict.py"],
+        "demo": [ROOT / "scripts/predict.py", "--demo"],
+    }[tool]
+    result = subprocess.run(
+        [sys.executable, *args, "--models-dir", output / "results/models"],
+        cwd=tmp_path, input="bright joy\nquit\n", capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    if tool == "demo":
+        assert result.stdout.count("Emotion:") == 7
+    else:
+        assert re.search(r"Emotion:\s+HAPPINESS", result.stdout)
+    if tool == "cli":
+        assert "2-Class" in result.stdout
+
+
+def test_explicit_missing_directory_does_not_fall_back_to_working_directory(filtered_run):
+    _, output = filtered_run
+    result = subprocess.run(
+        [sys.executable, ROOT / "cli.py", "emotion", "--text", "bright joy",
+         "--models-dir", "missing"],
+        cwd=output, capture_output=True, text=True,
+    )
+    assert result.returncode == 1
+    assert "missing" in result.stderr
+    assert "Confidence:" not in result.stdout
