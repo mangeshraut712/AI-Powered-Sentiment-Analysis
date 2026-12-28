@@ -5,6 +5,8 @@ Machine Learning Models
 This module provides machine learning model implementations for sentiment classification.
 """
 
+from copy import deepcopy
+
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split, cross_val_score
@@ -70,9 +72,13 @@ class SentimentClassifier:
         """
         if verbose:
             print(f"Training {self.model_type}...")
-            print(f"Training set size: {X_train.shape}")
+            print(f"Training set size: {np.shape(X_train)}")
         
-        self.model.fit(X_train, y_train)
+        # A failed fit can mutate classes_ before raising. Train a private
+        # copy so parameters and warm-start state survive a rejected retry.
+        candidate = deepcopy(self.model)
+        candidate.fit(X_train, y_train)
+        self.model = candidate
         self.is_fitted = True
         
         if verbose:
@@ -220,8 +226,16 @@ class SentimentClassifier:
             Path to the saved model
         """
         with open(filepath, 'rb') as f:
-            self.model = pickle.load(f)
-        
+            candidate = pickle.load(f)
+        if isinstance(candidate, MultinomialNB):
+            model_type = "naive_bayes"
+        elif isinstance(candidate, LogisticRegression):
+            model_type = "logistic_regression"
+        else:
+            raise ValueError(f"Unsupported model type: {type(candidate).__name__}")
+
+        self.model = candidate
+        self.model_type = model_type
         self.is_fitted = True
         print(f"Model loaded from: {filepath}")
 
