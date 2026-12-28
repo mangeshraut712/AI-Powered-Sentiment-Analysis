@@ -51,3 +51,15 @@ def test_cleaned_text_tracks_inferred_index_rows_in_file_order(tmp_path):
     assert restored.index.tolist() == [2, 0, 2]
     assert restored["cleaned_text"].tolist() == ["NA", "001", ""]
     assert restored["sentiment"].tolist() == ["love", "sadness", "neutral"]
+
+
+def test_raw_and_cleaned_tweet_text_survive_csv_inference_together(tmp_path):
+    path = tmp_path / "text.csv"
+    path.write_text(
+        "content,cleaned_text,sentiment,metadata\nNA,na,love,NA\n001,001,sadness,2\nnull,null,neutral,\n",
+        encoding="utf-8",
+    )
+    frame = data_loader.load_dataset(path, verbose=False)
+    assert frame["content"].tolist() == ["NA", "001", "null"]
+    assert frame["cleaned_text"].tolist() == ["na", "001", "null"]
+    assert frame["metadata"].isna().tolist() == [True, False, True]

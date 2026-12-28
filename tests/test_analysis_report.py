@@ -79,3 +79,16 @@ def test_original_signals_are_opt_in_and_missing_content_is_neutral():
     assert observed["question_count"].tolist() == [1, 0]
     assert observed["uppercase_ratio"].tolist() == [0.75, 0.0]
     assert observed["char_count"].tolist() == [3, 0]
+
+
+def test_numeric_looking_tweets_reach_the_training_vocabulary(tmp_path):
+    source = tmp_path / "codes.csv"
+    source.write_text("sentiment,content\n" + "happiness,00123\nsadness,00456\n" * 10)
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts/run_analysis.py"),
+         "--data-path", str(source), "--output-dir", str(tmp_path)],
+        cwd=tmp_path, capture_output=True, text=True, check=True,
+    )
+    rows = pd.read_csv(tmp_path / "data/processed/processed_tweets.csv", dtype=str)
+    assert rows["content"].tolist() == ["00123", "00456"] * 10
+    assert rows["cleaned_text"].tolist() == rows["content"].tolist()
