@@ -59,7 +59,15 @@ def load_dataset(filepath=None, verbose=True):
     if not os.path.exists(filepath):
         raise FileNotFoundError(f"Dataset not found at: {filepath}")
     
-    df = pd.read_csv(filepath, delimiter=',')
+    df = pd.read_csv(filepath)
+    if 'cleaned_text' in df:
+        # Empty documents, literal NA tokens and leading zeroes are text.
+        # Disable inference only for this column, leaving labels and metadata alone.
+        # Both reads preserve file order, but inferred row labels may be
+        # numeric in the first read and strings in the second.
+        df['cleaned_text'] = pd.read_csv(
+            filepath, usecols=['cleaned_text'], dtype=str, keep_default_na=False
+        )['cleaned_text'].to_numpy()
     
     if verbose:
         print(f"Dataset loaded successfully!")
@@ -108,6 +116,7 @@ def save_processed_data(df, filename='processed_tweets.csv'):
         Name for the output file
     """
     output_path = get_data_path(filename, data_dir='processed')
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(output_path, index=False)
     print(f"Processed data saved to: {output_path}")
 
