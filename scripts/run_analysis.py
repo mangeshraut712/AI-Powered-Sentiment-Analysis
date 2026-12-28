@@ -274,37 +274,30 @@ def main():
     }).T
     print(comparison.to_string())
     
-    # Determine best model
-    best_model_name = 'Logistic Regression' if lr_metrics['accuracy'] > nb_metrics['accuracy'] else 'Naive Bayes'
-    best_accuracy = max(lr_metrics['accuracy'], nb_metrics['accuracy'])
-    print(f"\n🥇 Best Model: {best_model_name} (Accuracy: {best_accuracy:.2%})")
-    
-    # ========================================================================
-    # STEP 8: Predictions
-    # ========================================================================
+    best_accuracy = comparison["accuracy"].max()
+    leaders = comparison.index[comparison["accuracy"] == best_accuracy].tolist()
+    outcome = leaders[0] if len(leaders) == 1 else "Tie: " + " and ".join(leaders)
+    print(f"\nHighest holdout accuracy: {best_accuracy:.2%} ({outcome})")
+
+    # Compare predictions for the same reproducible sample of held-out rows.
     print_section("STEP 8: Making Predictions")
-    
-    # Use best model
-    best_model = lr_classifier if best_model_name == 'Logistic Regression' else nb_classifier
-    
-    # Make predictions on test set
-    y_pred = best_model.predict(X_test)
-    
-    # Show some predictions
-    print(f"\n🔮 Sample Predictions (using {best_model_name}):")
-    sample_indices = np.random.choice(len(y_test), min(5, len(y_test)), replace=False)
-    
-    for i, idx in enumerate(sample_indices, 1):
+    print("\n🔮 Sample Predictions:")
+    sample_indices = np.random.default_rng(42).choice(len(y_test), min(5, len(y_test)), replace=False)
+    sample = X_test[sample_indices]
+    predictions = {
+        'Logistic Regression': lr_classifier.predict(sample),
+        'Naive Bayes': nb_classifier.predict(sample),
+    }
+    for i, idx in enumerate(sample_indices):
         actual = y_test.iloc[idx]
-        predicted = y_pred[idx]
         text = test_df.iloc[idx]['cleaned_text'][:50]
-        match = "✅" if actual == predicted else "❌"
-        
-        print(f"\n   Example {i} {match}:")
+        print(f"\n   Example {i + 1}:")
         print(f"   Text:      {text}...")
         print(f"   Actual:    {actual}")
-        print(f"   Predicted: {predicted}")
-    
+        for name, labels in predictions.items():
+            match = "✅" if actual == labels[i] else "❌"
+            print(f"   {name}: {labels[i]} {match}")
+
     # ========================================================================
     # STEP 9: Save Results
     # ========================================================================
@@ -352,8 +345,7 @@ def main():
    - Emotions: {df_clean['sentiment'].nunique()} categories
    - Features: {X_train.shape[1]:,} TF-IDF features
    - Models trained: 2 (Logistic Regression, Naive Bayes)
-   - Best model: {best_model_name}
-   - Best accuracy: {best_accuracy:.2%}
+   - Highest holdout accuracy: {best_accuracy:.2%} ({outcome})
    
 📁 Outputs saved to:
    - Processed data: {output_path.parent}

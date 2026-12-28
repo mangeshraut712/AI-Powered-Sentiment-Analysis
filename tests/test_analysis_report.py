@@ -125,3 +125,40 @@ def test_explicit_missing_directory_does_not_fall_back_to_working_directory(filt
     assert result.returncode == 1
     assert "missing" in result.stderr
     assert "Confidence:" not in result.stdout
+
+
+def test_equal_holdout_scores_show_both_models_and_matching_examples(filtered_run):
+    report, output = filtered_run
+    scores = pd.read_csv(output / "results/metrics/model_comparison.csv", index_col=0)
+    assert scores.loc["accuracy"].tolist() == [1.0, 1.0]
+    assert report.count("Tie: Logistic Regression and Naive Bayes") == 2
+    assert "Best model: Naive Bayes" not in report
+    examples = report.split("Sample Predictions")[-1].split("STEP 9")[0].split("Example ")[1:]
+    assert len(examples) == 5
+    for example in examples:
+        actual = re.search(r"Actual:\s+(\w+)", example).group(1)
+        for model in scores.columns:
+            assert f"{model}: {actual} ✅" in example
+
+
+@pytest.mark.parametrize("winner", ["Logistic Regression", "Naive Bayes"])
+def test_report_names_the_only_holdout_leader(tmp_path, monkeypatch, capsys, winner):
+    from scripts import run_analysis
+
+    source = tmp_path / "sample.csv"
+    source.write_text("sentiment,content\n" + "happiness,bright joy\nsadness,lonely rain\n" * 10)
+    monkeypatch.setattr(sys, "argv", ["run_analysis.py", "--data-path", str(source),
+                                     "--output-dir", str(tmp_path)])
+
+    def controlled_predictions(self, features):
+        if self.model_type == winner.lower().replace(" ", "_"):
+            return original(self, features)
+        return ["sadness"] * features.shape[0]
+
+    original = run_analysis.SentimentClassifier.predict
+    monkeypatch.setattr(run_analysis.SentimentClassifier, "predict", controlled_predictions)
+    assert run_analysis.main() == 0
+    report = capsys.readouterr().out
+    assert report.count(f"Highest holdout accuracy: 100.00% ({winner})") == 2
+    assert report.count("❌") == 2
+    assert report.count("✅", report.index("Sample Predictions"), report.index("STEP 9")) == 6
