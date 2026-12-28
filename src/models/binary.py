@@ -236,6 +236,9 @@ class SentimentClassifier:
                 # Read file content
                 with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
                     text = f.read()
+                if not text.strip():
+                    logger.warning("Skipping blank review: %s", filename)
+                    continue
                 
                 # Tokenize
                 tokens = self.tokenize(text)
@@ -372,6 +375,9 @@ class SentimentClassifier:
                 # Read and classify
                 with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
                     text = f.read()
+                if not text.strip():
+                    logger.warning("Skipping blank review: %s", filename)
+                    continue
                 
                 predicted_sentiment, _ = self.classify(text)
                 

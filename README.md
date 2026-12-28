@@ -109,7 +109,9 @@ extends the existing counts.
 A fresh checkout has no trained binary model. Put plain-text reviews in
 `./train`, including both ratings above 3 (positive) and ratings 3 or below
 (negative). The rating is the second dash-separated field in the filename,
-for example `review-5-good.txt` or `review-1-bad.txt`. Install the Python
+for example `review-5-good.txt` or `review-1-bad.txt`. Training and evaluation skip empty or
+whitespace-only files with a warning. They contribute neither class counts
+nor scores. Nonblank reviews with unfamiliar words still count. Install the Python
 dependencies above, then train and classify from the repository root:
 
 ```bash
