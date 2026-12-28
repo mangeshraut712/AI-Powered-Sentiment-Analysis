@@ -12,6 +12,8 @@ import pandas as pd
 from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.linear_model import LogisticRegression
+from sklearn.utils.validation import check_is_fitted
+from sklearn.exceptions import NotFittedError
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
     classification_report, confusion_matrix
@@ -78,6 +80,10 @@ class SentimentClassifier:
         # copy so parameters and warm-start state survive a rejected retry.
         candidate = deepcopy(self.model)
         candidate.fit(X_train, y_train)
+        # A refit may use entirely different columns, even at the same width.
+        # Only the export step can pair this fit with its actual vectorizer.
+        if hasattr(candidate, "emotion_run_id_"):
+            del candidate.emotion_run_id_
         self.model = candidate
         self.is_fitted = True
         
@@ -229,10 +235,17 @@ class SentimentClassifier:
             candidate = pickle.load(f)
         if isinstance(candidate, MultinomialNB):
             model_type = "naive_bayes"
+            required = ["classes_", "feature_log_prob_", "class_log_prior_"]
         elif isinstance(candidate, LogisticRegression):
             model_type = "logistic_regression"
+            required = ["classes_", "coef_", "intercept_"]
         else:
             raise ValueError(f"Unsupported model type: {type(candidate).__name__}")
+
+        try:
+            check_is_fitted(candidate, attributes=required)
+        except NotFittedError as exc:
+            raise ValueError(f"Loaded {model_type} model is not fitted") from exc
 
         self.model = candidate
         self.model_type = model_type

@@ -78,6 +78,8 @@ Choose an output directory where none of the generated files would overwrite the
 
 New emotion exports include a shared training-run ID. Copy the classifier and vectorizer together. Mixing runs can assign words to the wrong features, even when the vocabulary sizes match. Prediction tools reject mismatched IDs and feature counts. For two older files without IDs, only the feature counts can be checked.
 
+In Python, `EmotionClassifier.load_model` rejects unfitted estimators without replacing the current classifier. Refitting a loaded classifier clears its previous pairing on success. Run the analysis pipeline to export a new matched model and vectorizer together.
+
 Restart Flask after training. Check `binary_loaded` and `emotion_loaded` at `/health` before relying on inference.
 
 ```bash
