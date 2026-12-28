@@ -60,15 +60,14 @@ def load_dataset(filepath=None, verbose=True):
         raise FileNotFoundError(f"Dataset not found at: {filepath}")
     
     df = pd.read_csv(filepath)
-    if 'cleaned_text' in df:
-        # Empty documents, literal NA tokens and leading zeroes are text.
-        # Disable inference only for this column, leaving labels and metadata alone.
-        # Both reads preserve file order, but inferred row labels may be
-        # numeric in the first read and strings in the second.
-        df['cleaned_text'] = pd.read_csv(
-            filepath, usecols=['cleaned_text'], dtype=str, keep_default_na=False
-        )['cleaned_text'].to_numpy()
-    
+    text_columns = [name for name in ("content", "cleaned_text") if name in df]
+    if text_columns:
+        # Treat tweet text literally while retaining normal label and metadata inference.
+        # Inferred row labels can differ between reads, so copy in file order.
+        text = pd.read_csv(filepath, usecols=text_columns, dtype=str, keep_default_na=False)
+        for name in text_columns:
+            df[name] = text[name].to_numpy()
+
     if verbose:
         print(f"Dataset loaded successfully!")
         print(f"Shape: {df.shape}")

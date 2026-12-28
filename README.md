@@ -63,7 +63,7 @@ A fresh checkout can serve `/health` with both model flags set to `false`. Prepa
 - **Binary sentiment** — Prepare labeled files as described in the [CLI instructions](#cli), then run `python cli.py train --train-dir ./train`.
 - **Emotion** — Follow the [dataset guide](data/README.md), place `tweet_emotions.csv` in `data/raw/`, and run `python scripts/run_analysis.py` from the repository root.
 
-For a custom emotion dataset, run `python scripts/run_analysis.py --data-path sample.csv --output-dir run`. The report shows the rows retained after label filtering. In `run/data/processed/processed_tweets.csv`, lengths use cleaned text while punctuation and capitalization use the original text. The report lists the model and metrics directories for that run.
+For a custom emotion dataset, run `python scripts/run_analysis.py --data-path sample.csv --output-dir run`. The loader preserves literal text such as `NA` and `00123` in both `content` and `cleaned_text`. Labels and metadata use normal CSV inference. The report shows the rows retained after label filtering. In `run/data/processed/processed_tweets.csv`, lengths use cleaned text while punctuation and capitalization use the original text. The report lists the model and metrics directories for that run.
 
 Restart Flask after training. Check `binary_loaded` and `emotion_loaded` at `/health` before relying on inference.
 
