@@ -237,3 +237,32 @@ def test_empty_training_vocabulary_explains_the_required_input(tmp_path, kind):
     assert "Traceback" not in run.stderr
     assert "STEP 6" not in run.stdout
     assert not (tmp_path / "results").exists()
+
+
+def test_repeated_cleaned_text_has_no_independent_score(filtered_run):
+    report, _ = filtered_run
+    assert "Holdout rows matching training text: 8 of 8" in report
+    assert "No unseen cleaned text to score" in report
+
+
+def test_overlap_diagnostic_separates_unseen_errors_from_full_metrics(tmp_path):
+    from sklearn.model_selection import train_test_split
+
+    labels = ["happiness", "sadness"] * 10
+    _, holdout = train_test_split(range(20), test_size=0.2, random_state=42, stratify=labels)
+    texts = ["bright joy", "lonely rain"] * 10
+    for i in holdout[:2]:
+        texts[i] = texts[i].upper() + "!"
+    for i in holdout[2:]:
+        texts[i] = "lonely rain novel" if i % 2 == 0 else "bright joy novel"
+    source = tmp_path / "mixed.csv"
+    pd.DataFrame({"sentiment": labels, "content": texts}).to_csv(source, index=False)
+    run = subprocess.run(
+        [sys.executable, ROOT / "scripts/run_analysis.py", "--data-path", source],
+        cwd=tmp_path, capture_output=True, text=True, check=True,
+    )
+    scores = pd.read_csv(tmp_path / "results/metrics/model_comparison.csv", index_col=0)
+    assert scores.loc["accuracy"].tolist() == [0.5, 0.5]
+    assert "Holdout rows matching training text: 2 of 4" in run.stdout
+    assert "Unseen cleaned text accuracy (2 rows): Logistic Regression 0.00%, Naive Bayes 0.00%" in run.stdout
+    assert "overlap" in run.stderr.lower()

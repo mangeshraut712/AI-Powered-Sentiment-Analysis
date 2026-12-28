@@ -322,15 +322,33 @@ def main():
     outcome = leaders[0] if len(leaders) == 1 else "Tie: " + " and ".join(leaders)
     print(f"\nHighest holdout accuracy: {best_accuracy:.2%} ({outcome})")
 
+    predictions = {
+        'Logistic Regression': lr_classifier.predict(X_test),
+        'Naive Bayes': nb_classifier.predict(X_test),
+    }
+    # Compare cleaned strings before vocabulary pruning, regardless of label.
+    seen = test_df["cleaned_text"].isin(train_df["cleaned_text"]).to_numpy()
+    unseen_count = int((~seen).sum())
+    overlap_report = f"Holdout rows matching training text: {seen.sum()} of {len(test_df)}"
+    if seen.any():
+        print("Training and holdout texts overlap after cleaning. "
+              "Full metrics include repeated rows.", file=sys.stderr)
+    if not unseen_count:
+        overlap_report += "\n   - No unseen cleaned text to score"
+    elif seen.any():
+        expected = y_test.to_numpy()[~seen]
+        scores = [
+            f"{name} {np.mean(np.asarray(labels)[~seen] == expected):.2%}"
+            for name, labels in predictions.items()
+        ]
+        unit = "row" if unseen_count == 1 else "rows"
+        overlap_report += (f"\n   - Unseen cleaned text accuracy ({unseen_count} {unit}): "
+                           + ", ".join(scores))
+
     # Compare predictions for the same reproducible sample of held-out rows.
     print_section("STEP 8: Making Predictions")
     print("\n🔮 Sample Predictions:")
     sample_indices = np.random.default_rng(42).choice(len(y_test), min(5, len(y_test)), replace=False)
-    sample = X_test[sample_indices]
-    predictions = {
-        'Logistic Regression': lr_classifier.predict(sample),
-        'Naive Bayes': nb_classifier.predict(sample),
-    }
     for i, idx in enumerate(sample_indices):
         actual = y_test.iloc[idx]
         text = test_df.iloc[idx]['cleaned_text'][:50]
@@ -338,8 +356,8 @@ def main():
         print(f"   Text:      {text}...")
         print(f"   Actual:    {actual}")
         for name, labels in predictions.items():
-            match = "✅" if actual == labels[i] else "❌"
-            print(f"   {name}: {labels[i]} {match}")
+            match = "✅" if actual == labels[idx] else "❌"
+            print(f"   {name}: {labels[idx]} {match}")
 
     # ========================================================================
     # STEP 9: Save Results
@@ -389,6 +407,7 @@ def main():
    - Features: {X_train.shape[1]:,} TF-IDF features
    - Models trained: 2 (Logistic Regression, Naive Bayes)
    - Holdout coverage: {len(counts) - len(missing)} of {len(counts)} emotions
+   - {overlap_report}
    - Holdout rows with known terms: {recognized} of {len(test_df)}
    - Highest holdout accuracy: {best_accuracy:.2%} ({outcome})
    
