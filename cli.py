@@ -43,6 +43,9 @@ def train_model(args):
     
     try:
         classifier.train(train_dir)
+    except (OSError, pickle.PickleError) as exc:
+        logger.error("Training failed: %s", exc)
+        return 1
     except ValueError as exc:
         logger.error("%s", exc)
         raise SystemExit(1) from None

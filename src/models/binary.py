@@ -11,6 +11,9 @@ Implements Naive Bayes with multiple improvements:
 import math
 import os
 import pickle
+import shutil
+from pathlib import Path
+from tempfile import mkdtemp
 import re
 from typing import Dict, List, Tuple, Optional
 from collections import Counter, defaultdict
@@ -86,19 +89,30 @@ class SentimentClassifier:
             
             if os.path.exists(pos_path) and os.path.exists(neg_path):
                 with open(pos_path, 'rb') as f:
-                    model_data = pickle.load(f)
-                    self.positive_words = model_data['words']
-                    self.num_positive_docs = model_data['num_docs']
-                
+                    positive = pickle.load(f)
                 with open(neg_path, 'rb') as f:
-                    model_data = pickle.load(f)
-                    self.negative_words = model_data['words']
-                    self.num_negative_docs = model_data['num_docs']
-                
-                self.total_positive_words = sum(self.positive_words.values())
-                self.total_negative_words = sum(self.negative_words.values())
-                self.total_words = self.total_positive_words + self.total_negative_words
-                
+                    negative = pickle.load(f)
+
+                tokenizer = positive.get("tokenizer")
+                if tokenizer != negative.get("tokenizer"):
+                    raise ValueError("Saved tokenizer settings differ between classes")
+                # Resolve both files and totals before changing a working classifier.
+                pos_words, neg_words = positive["words"], negative["words"]
+                pos_docs, neg_docs = positive["num_docs"], negative["num_docs"]
+                pos_total, neg_total = sum(pos_words.values()), sum(neg_words.values())
+                total = pos_total + neg_total
+
+                # Older models contain counts only. Keep their constructor settings.
+                if tokenizer is not None:
+                    self.use_bigrams, self.remove_stop_words, self.min_word_length = (
+                        tokenizer["use_bigrams"], tokenizer["remove_stop_words"],
+                        tokenizer["min_word_length"],
+                    )
+                self.positive_words, self.negative_words = pos_words, neg_words
+                self.num_positive_docs, self.num_negative_docs = pos_docs, neg_docs
+                self.total_positive_words, self.total_negative_words = pos_total, neg_total
+                self.total_words = total
+
                 logger.info(f"Loaded model: {self.model_name}")
                 logger.info(f"Positive words: {len(self.positive_words)}, "
                           f"Negative words: {len(self.negative_words)}")
@@ -108,30 +122,51 @@ class SentimentClassifier:
         
         return False
     
-    def _save_model(self):
-        """Save trained model"""
+    def _save_model(self, positive_words, negative_words, positive_docs, negative_docs):
+        """Stage both outputs and undo the first replacement if the second fails."""
+        positive = Path(self._get_model_path("positive"))
+        negative = Path(self._get_model_path("negative"))
+        Path("data/pickles").mkdir(parents=True, exist_ok=True)
+        staged = Path(mkdtemp(dir="data/pickles"))
+        preserve_backup = False
         try:
-            os.makedirs("data/pickles", exist_ok=True)
-            
-            pos_data = {
-                'words': self.positive_words,
-                'num_docs': self.num_positive_docs
+            tokenizer = {
+                "use_bigrams": self.use_bigrams,
+                "remove_stop_words": self.remove_stop_words,
+                "min_word_length": self.min_word_length,
             }
-            neg_data = {
-                'words': self.negative_words,
-                'num_docs': self.num_negative_docs
-            }
-            
-            with open(self._get_model_path("positive"), 'wb') as f:
-                pickle.dump(pos_data, f)
-            
-            with open(self._get_model_path("negative"), 'wb') as f:
-                pickle.dump(neg_data, f)
-            
-            logger.info(f"Model saved: {self.model_name}")
-        except Exception as e:
-            logger.error(f"Error saving model: {e}")
-    
+            for label, words, count in (
+                ("positive", positive_words, positive_docs),
+                ("negative", negative_words, negative_docs),
+            ):
+                with (staged / label).open("wb") as stream:
+                    pickle.dump({"words": words, "num_docs": count, "tokenizer": tokenizer}, stream)
+
+            backup = staged / "previous"
+            if positive.exists():
+                shutil.copy2(positive, backup)
+            os.replace(staged / "positive", positive)
+            try:
+                os.replace(staged / "negative", negative)
+            except OSError:
+                if backup.exists():
+                    try:
+                        os.replace(backup, positive)
+                    except OSError as restore_error:
+                        preserve_backup = True
+                        raise OSError(
+                            f"Model save and rollback failed. Restore {backup} to "
+                            f"{positive} before using the model again."
+                        ) from restore_error
+                else:
+                    os.replace(positive, staged / "positive")
+                raise
+        finally:
+            if not preserve_backup:
+                shutil.rmtree(staged)
+
+        logger.info(f"Model saved: {self.model_name}")
+
     def tokenize(self, text: str) -> List[str]:
         """
         Advanced tokenization with preprocessing
@@ -142,8 +177,8 @@ class SentimentClassifier:
         Returns:
             List of tokens
         """
-        # Convert to lowercase
-        text = text.lower()
+        # Preserve contractions when a keyboard substitutes a typographic apostrophe.
+        text = text.lower().replace("’", "'")
         
         # Extract words (alphanumeric + apostrophes for contractions)
         words = re.findall(r"\b[a-z]+(?:'[a-z]+)?\b", text)
@@ -178,6 +213,12 @@ class SentimentClassifier:
         
         files = [f for f in os.listdir(train_dir) if os.path.isfile(os.path.join(train_dir, f))]
         
+        # Add reviews to copies of existing counts and validate the combined totals.
+        num_positive_docs = self.num_positive_docs
+        num_negative_docs = self.num_negative_docs
+        positive_words = self.positive_words.copy()
+        negative_words = self.negative_words.copy()
+
         for idx, filename in enumerate(files):
             if (idx + 1) % 1000 == 0:
                 logger.info(f"Processed {idx + 1}/{len(files)} files")
@@ -201,34 +242,41 @@ class SentimentClassifier:
                 
                 # Update word counts based on sentiment
                 if rating > 3:  # Positive
-                    self.num_positive_docs += 1
+                    num_positive_docs += 1
                     for token in tokens:
-                        self.positive_words[token] = self.positive_words.get(token, 0) + 1
+                        positive_words[token] = positive_words.get(token, 0) + 1
                 else:  # Negative (rating <= 3)
-                    self.num_negative_docs += 1
+                    num_negative_docs += 1
                     for token in tokens:
-                        self.negative_words[token] = self.negative_words.get(token, 0) + 1
+                        negative_words[token] = negative_words.get(token, 0) + 1
             
             except Exception as e:
                 logger.warning(f"Error processing {filename}: {e}")
                 continue
         
-        if not self.num_positive_docs or not self.num_negative_docs:
+        if not num_positive_docs or not num_negative_docs:
             raise ValueError("Training requires both positive and negative reviews.")
+
+        if not positive_words and not negative_words:
+            raise ValueError("Training found no usable words. Check the reviews and token filters.")
+
+        self._save_model(positive_words, negative_words, num_positive_docs, num_negative_docs)
+        self.num_positive_docs = num_positive_docs
+        self.num_negative_docs = num_negative_docs
+        self.positive_words = positive_words
+        self.negative_words = negative_words
 
         # Calculate totals
         self.total_positive_words = sum(self.positive_words.values())
         self.total_negative_words = sum(self.negative_words.values())
         self.total_words = self.total_positive_words + self.total_negative_words
         
-        logger.info(f"Training complete!")
+        logger.info("Training complete!")
         logger.info(f"Positive docs: {self.num_positive_docs}, "
                    f"Negative docs: {self.num_negative_docs}")
         logger.info(f"Unique positive features: {len(self.positive_words)}, "
                    f"Unique negative features: {len(self.negative_words)}")
         
-        # Save model
-        self._save_model()
     
     def classify(self, text: str) -> Tuple[str, float]:
         """
