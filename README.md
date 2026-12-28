@@ -65,6 +65,15 @@ A fresh checkout can serve `/health` with both model flags set to `false`. Prepa
 
 For a custom emotion dataset, run `python scripts/run_analysis.py --data-path sample.csv --output-dir run`. The loader preserves literal text such as `NA` and `00123` in both `content` and `cleaned_text`. Labels and metadata use normal CSV inference. The report shows the rows retained after label filtering. In `run/data/processed/processed_tweets.csv`, lengths use cleaned text while punctuation and capitalization use the original text. The report lists the model and metrics directories for that run.
 
+To predict with the custom run above, use the model and vectorizer from the same training directory. Only load pickle files you trust.
+
+```bash
+python cli.py emotion --models-dir run/results/models --text "A wonderful afternoon"
+python scripts/predict.py --models-dir run/results/models --demo
+```
+
+Omit `--demo` for interactive input. The CLI reports the number of classes in the fitted model. These options apply only to the command you run.
+
 Restart Flask after training. Check `binary_loaded` and `emotion_loaded` at `/health` before relying on inference.
 
 ```bash

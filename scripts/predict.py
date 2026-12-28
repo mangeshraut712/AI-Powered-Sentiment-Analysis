@@ -9,6 +9,7 @@ Classify custom text with the models written by ``scripts/run_analysis.py``.
     python scripts/predict.py --demo   # run the built-in sample sentences
 """
 
+import argparse
 import os
 import pickle
 import sys
@@ -42,7 +43,7 @@ def load_model_and_vectorizer(models_dir=MODELS_DIR):
     missing = [p for p in (model_path, vectorizer_path) if not p.exists()]
     if missing:
         names = ", ".join(p.name for p in missing)
-        print(f"❌ Missing {names}! From the repository root, run 'python scripts/run_analysis.py' first.")
+        print(f"❌ Missing {names} in {models_dir}! From the repository root, run 'python scripts/run_analysis.py' first.")
         sys.exit(1)
 
     with open(model_path, 'rb') as f:
@@ -106,11 +107,18 @@ def demo_predictions(model, vectorizer):
 
 
 def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
+    parser = argparse.ArgumentParser(description="Predict emotions using a trained model")
+    parser.add_argument("--demo", action="store_true", help="Classify the sample sentences")
+    parser.add_argument("--models-dir", type=Path,
+                        help="Directory containing the trained emotion model and vectorizer")
+    args = parser.parse_args(argv)
     print("\n🚀 DSCI-521 Sentiment Analysis - Interactive Demo")
 
-    model, vectorizer = load_model_and_vectorizer()
-    if '--demo' in argv:
+    if args.models_dir is None:
+        model, vectorizer = load_model_and_vectorizer()
+    else:
+        model, vectorizer = load_model_and_vectorizer(args.models_dir)
+    if args.demo:
         demo_predictions(model, vectorizer)
     else:
         interactive_mode(model, vectorizer)
