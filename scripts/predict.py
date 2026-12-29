@@ -10,6 +10,7 @@ Classify custom text with the models written by ``scripts/run_analysis.py``.
 """
 
 import argparse
+import pickle
 import os
 import sys
 from pathlib import Path
@@ -50,6 +51,11 @@ def load_model_and_vectorizer(models_dir=MODELS_DIR):
         model, vectorizer = load_emotion_pair(models_dir)
     except ValueError as exc:
         sys.exit(str(exc))
+    except (OSError, EOFError, pickle.UnpicklingError, ImportError, AttributeError) as exc:
+        sys.exit(
+            f"Could not load the emotion model and vectorizer from {models_dir} "
+            f"({type(exc).__name__}). Restore both files or run 'python scripts/run_analysis.py'."
+        )
 
     print("✅ Model loaded successfully!")
     return model, vectorizer
