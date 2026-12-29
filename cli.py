@@ -52,6 +52,14 @@ def train_model(args):
     logger.info("Training complete!")
 
 
+def missing_model_error(model_name):
+    logger.error(
+        "No trained binary model. Run 'python cli.py %s train --train-dir ./train' first.",
+        shlex.quote(f"--model-name={model_name}"),
+    )
+    return 1
+
+
 def evaluate_model(args):
     """Evaluate model on test data"""
     logger.info("Loading model and evaluating...")
@@ -70,11 +78,7 @@ def evaluate_model(args):
         return 1
     
     if classifier.total_words == 0:
-        logger.error(
-            "No trained binary model. Run 'python cli.py %s train --train-dir ./train' first.",
-            shlex.quote(f"--model-name={args.model_name}"),
-        )
-        return 1
+        return missing_model_error(args.model_name)
 
     metrics = classifier.evaluate(test_dir)
     if metrics['total_samples'] == 0:
@@ -146,6 +150,9 @@ def show_stats(args):
         model_name=args.model_name
     )
     
+    if classifier.total_words == 0:
+        return missing_model_error(args.model_name)
+
     top_features = classifier.get_top_features(n=args.top_n)
     
     print("\n" + "="*50)
