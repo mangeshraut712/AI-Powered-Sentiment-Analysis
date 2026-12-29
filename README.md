@@ -141,6 +141,10 @@ using the same filename format. If you trained a named model, pass the same
 `--model-name` before `evaluate`. A missing model, missing test directory
 or zero evaluated reviews produces exit status 1 without a metrics report.
 
+For a named model, use `python cli.py --model-name NAME stats`. If that model
+is missing, `stats` exits with status 1 and prints a training command instead of
+reporting zero counts.
+
 The `classify` and `emotion` commands exit with status 1 and report
 `No text provided` for empty or whitespace-only input. This also applies to
 files passed to `classify --file`.

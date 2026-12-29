@@ -165,3 +165,25 @@ def test_blank_reviews_cannot_inflate_accuracy(tmp_path):
     assert "Total Samples: 1" in mixed.stdout
     assert "Accuracy:  0.00%" in mixed.stdout
     assert "Skipping blank review" in mixed.stderr
+
+
+def test_stats_requires_the_selected_model_and_reports_trained_counts(tmp_path):
+    train = tmp_path / "train"
+    train.mkdir()
+    (train / "a-5-good.txt").write_text("excellent excellent", encoding="utf-8")
+    (train / "b-1-bad.txt").write_text("awful", encoding="utf-8")
+    trained = run_cli(tmp_path, "train")
+    assert trained.returncode == 0, trained.stderr
+
+    name = "--model-name=-test run"
+    missing = run_cli(tmp_path, name, "stats")
+    assert missing.returncode == 1
+    assert "MODEL STATISTICS" not in missing.stdout
+    assert "No trained binary model" in missing.stderr
+    assert shlex.quote(name) in missing.stderr
+
+    stats = run_cli(tmp_path, "stats", "--top-n", "1")
+    assert stats.returncode == 0, stats.stderr
+    assert "Positive Documents: 1" in stats.stdout
+    assert "Negative Documents: 1" in stats.stdout
+    assert "excellent" in stats.stdout and "awful" in stats.stdout
