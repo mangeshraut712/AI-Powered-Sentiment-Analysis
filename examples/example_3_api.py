@@ -49,7 +49,8 @@ def run_demo():
 
     text = "This product is absolutely amazing! Best purchase ever!"
     result = analyze(text)
-    if result is not None:
+    success = result is not None
+    if success:
         print(f"Text: {text}")
         print(f"Sentiment: {sentiment_line(result)}")
         print(f"Emotion: {result['emotion']} ({result['emotion_confidence']:.1%} confidence)")
@@ -67,6 +68,7 @@ def run_demo():
     for i, item in enumerate(texts, 1):
         result = analyze(item)
         if result is None:
+            success = False
             continue
         print(f"{i}. {sentiment_line(result)}")
         print(f"   {item}\n")
@@ -78,11 +80,11 @@ def run_demo():
     response = requests.get(f"{BASE_URL}/api/stats", timeout=TIMEOUT)
     if response.status_code != 200:
         print(f"❌ Error: {response.status_code}\n")
-        return
+        return False
     stats = parse_json(response)
     if not isinstance(stats, dict):
         print("❌ /api/stats did not return a JSON object\n")
-        return
+        return False
     binary = stats.get("binary")
     if binary is None:
         print("No trained binary model is loaded.")
@@ -101,12 +103,15 @@ def run_demo():
             print(f"  • {word}: {count:,}")
         print("\n✅ Success!\n")
 
+    return success
+
 
 def main():
     print("🌐 Sentiment Analysis API Demo")
     print("=" * 60 + "\n")
     try:
-        run_demo()
+        if not run_demo():
+            return 1
     except requests.exceptions.RequestException as exc:
         print(f"❌ Could not reach the API at {BASE_URL} ({type(exc).__name__}).")
         print("Start it first: python src/app.py")
