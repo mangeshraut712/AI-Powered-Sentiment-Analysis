@@ -43,7 +43,10 @@ python examples/example_2_batch.py
 ### 3. API Integration
 **File:** `example_3_api.py`
 
-Demonstrates using the REST API for integration.
+The demo sends four analysis requests and fetches model statistics. If a request
+returns an HTTP error or a response that is not a JSON object, the demo continues
+with the remaining requests and exits with status 1. A connection failure stops
+the demo immediately.
 
 **Run:**
 ```bash

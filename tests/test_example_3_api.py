@@ -1,4 +1,4 @@
-"""Run examples/example_3_api.py against the real Flask API."""
+"""Exercise the API demo with local Flask and simulated responses."""
 import os
 import socket
 import subprocess
@@ -68,3 +68,44 @@ def test_example_reads_real_api_responses(tmp_path):
     assert "😞 NEGATIVE" in result.stdout
     assert "Positive Documents: 1" in result.stdout
     assert "API Demo Complete!" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "failed_call,status,body",
+    [(None, 200, b"")] + [
+        (call, status, body)
+        for call in (0, 2, 4)
+        for status, body in ((503, b'{"error":"unavailable"}'), (200, b"not JSON"))
+    ],
+)
+def test_demo_reports_partial_failure_after_remaining_requests(
+    monkeypatch, capsys, failed_call, status, body
+):
+    from examples import example_3_api as demo
+
+    calls = []
+
+    def respond(url, **kwargs):
+        response = demo.requests.Response()
+        response.status_code = 200
+        if len(calls) == failed_call:
+            response.status_code = status
+            response._content = body
+        elif url.endswith("/stats"):
+            response._content = b'{"emotion_source":"project_snapshot"}'
+        else:
+            response._content = (
+                b'{"sentiment":"Positive","sentiment_confidence":0.9,'
+                b'"emotion":"Joy","emotion_confidence":0.8}'
+            )
+        calls.append(url)
+        return response
+
+    monkeypatch.setattr(demo.requests, "post", respond)
+    monkeypatch.setattr(demo.requests, "get", respond)
+    result = demo.main()
+    output = capsys.readouterr().out
+
+    assert calls == [f"{demo.BASE_URL}/api/analyze"] * 4 + [f"{demo.BASE_URL}/api/stats"]
+    assert result == (0 if failed_call is None else 1)
+    assert ("API Demo Complete!" in output) == (failed_call is None)
